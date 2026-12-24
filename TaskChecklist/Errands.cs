@@ -20,6 +20,9 @@ internal static class Errands
 {
     private const float AnswerTimeout = 20;
     private static readonly Queue<(Need Need, Offer Offer, int Count)> ToBuy = new();
+    private static string _paying;  // what the last purchase was paid with, to check that only the price was taken
+    private static long _had;
+    private static int _cost;
     private static readonly Queue<(Need Need, int Count)> ToPack = new();
     private static readonly List<string> NoRoom = new(), NoMoney = new();
     private static Il2CppSystem.Threading.Tasks.Task<IResult> _step;
@@ -112,6 +115,20 @@ internal static class Errands
         var controller = Controller();
         if (controller == null) return Finish("Your inventory isn't ready, try again");
 
+        if (_paying != null)
+        {
+            var paid = _had - Total(controller, _paying);
+            var tooMuch = paid > _cost + 1;
+            Plugin.Logger.LogInfo($"[diag] Paid {Offers.Sum(_paying, (int)paid)}, the price was {Offers.Sum(_paying, _cost)}");
+            _paying = null;
+            if (tooMuch)
+            {
+                Plugin.Buttons.Value = false;  // stays off, also after a restart
+                Plugin.Logger.LogError("That took more than the price. Buying is switched off, please report this.");
+                return Finish("Too much money was taken! Buying is switched off now");
+            }
+        }
+
         if (ToBuy.Count > 0)
         {
             var (need, offer, count) = ToBuy.Dequeue();
@@ -126,6 +143,7 @@ internal static class Errands
                 return false;
             }
             if (offer.Flea != null) Flea.Forget(offer.Item);
+            (_paying, _had, _cost) = (offer.Money, Total(controller, offer.Money), cost);
             Start($"buying {count} x {offer.Item} from {offer.Trader} for {Offers.Sum(offer.Money, cost)}",
                 offer.Flea == null ? PatchConstants.BackEndSession.ConfirmPurchase(offer.TraderId, offer.Id, count, 0, money) : FromPlayer(offer, count, money));
             (_from, _buying) = (offer, count);
@@ -166,7 +184,11 @@ internal static class Errands
     {
         var pay = new Il2CppSystem.Collections.Generic.List<ItemReference>();
         foreach (var part in money)
-            pay.Add(new ItemReference { Id = part.Item.Id, TemplateId = offer.Money, ExistingCount = part.Item.StackObjectsCount, RequiredCount = part.Count });
+        {
+            // Both numbers are the price. The game sends ExistingCount as the payment: with the size of the stack there
+            // (up to version 1.3.1) the whole stack was taken, whatever the price was.
+            pay.Add(new ItemReference { Id = part.Item.Id, TemplateId = offer.Money, ExistingCount = part.Count, RequiredCount = part.Count });
+        }
         var order = new CommoditiesToPurchase();
         order.Add(new CommodityToPurchase(offer.Flea.Cast<IExchangeable>(), count, pay));
         return PatchConstants.BackEndSession.RagfairPurchaseOffers(order);
@@ -183,6 +205,7 @@ internal static class Errands
     {
         ToBuy.Clear();
         ToPack.Clear();
+        _paying = null;
         if (_from != null) Offers.Forget();  // a purchase that failed or gave no answer
         (_step, Busy, Message) = (null, false, message);
         Plugin.Logger.LogInfo($"Errand over: {message ?? "the map screen closed"}");
@@ -205,6 +228,9 @@ internal static class Errands
             if (items[i] != null) list.Add(items[i]);
         return list;
     }
+
+    private static long Total(InventoryController controller, string money) =>
+        Items(controller, EPlayerItems.Stash).Where(i => i.StringTemplateId == money).Sum(i => (long)i.StackObjectsCount);
 
     /// <summary>Enough stacks of this money from the stash, smallest first; null if there isn't enough.</summary>
     private static Il2CppReferenceArray<TradingItemReference> Money(InventoryController controller, string money, int cost)

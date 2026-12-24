@@ -8,7 +8,7 @@ Every mod I know of that works on **SPT 5.0.0**, in one list: made with Claude, 
 |:---|:---|:---|:---:|
 | **[AI Limiter](AILimiter)** | Puts far away bots to sleep to save FPS | 🤖 Made with Claude | [**Download**](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/AILimiter-1.0.2) |
 | **[Raid HUD](RaidHUD)** 🧪 | Compass with tasks and extracts, health and ammo | 🤖 Made with Claude | [**Download**](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/RaidHUD-1.4.3) |
-| **[Task Checklist](TaskChecklist)** | Lists what your tasks need on a map, then packs or buys it | 🤖 Made with Claude | [**Download**](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/TaskChecklist-1.3.1) |
+| **[Task Checklist](TaskChecklist)** 🧪 | Lists what your tasks need on a map, then packs or buys it | 🤖 Made with Claude | [**Download**](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/TaskChecklist-1.3.2) |
 | **[PMC Gear](PmcGear)** | Enemy PMCs carry better guns and ammo | 🤖 Made with Claude | [**Download**](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/PmcGear-1.0.0) |
 | **[SmoothRaid](SmoothRaid)** | Pauses memory cleanup in raids to avoid stutter | 🤖 Made with Claude | [**Download**](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/SmoothRaid-1.0.1) |
 | **[BossNotifier](https://github.com/larbeartv-spt/BossNotifier)** | Lists and marks the bosses in a raid | 🍴 Fork of [Mattexe's mod](https://github.com/Mattexe21/BossNotifier) | [**Download**](https://github.com/larbeartv-spt/BossNotifier/releases/tag/1.2.1-spt5.3) |

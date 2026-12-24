@@ -21,7 +21,7 @@ using UnityEngine;
 
 namespace TaskChecklist;
 
-[BepInPlugin("local.taskchecklist", "Task Checklist", "1.3.1")]
+[BepInPlugin("local.taskchecklist", "Task Checklist", "1.3.2")]
 public class Plugin : BasePlugin
 {
     internal static ManualLogSource Logger;
