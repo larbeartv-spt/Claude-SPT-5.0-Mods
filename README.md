@@ -25,7 +25,7 @@ Every mod I know of that works on **SPT 5.0.0**, in one list: made with Claude, 
 | **SAIN** | Smarter bots | 🔗 Solarint's mod, ported by NeoMindStd | [Code only](https://github.com/NeoMindStd/SAIN/tree/port/spt5-48982) |
 | **Waypoints** | Better bot paths, needed by SAIN | 🔗 DrakiaXYZ's mod, ported by NeoMindStd | [Code only](https://github.com/NeoMindStd/SPT-Waypoints/tree/port/spt5-48982) |
 | **Hidden Caches** | Smoke, light and sound on buried stashes | ⏳ [RaiRaiTheRaichu's mod](https://github.com/RaiRaiTheRaichu/HiddenCaches) | Not on 5.0 yet |
-| **Server Value Modifier** | Change the server's settings | ⏳ [GhostFenixx's mod](https://github.com/GhostFenixx/svm-csharp) | Not on 5.0 yet |
+| **Server Value Modifier** | Change the server's settings | ⏳ [GhostFenixx's mod](https://github.com/GhostFenixx/svm-csharp) | GhostFenixx is working on it |
 
 🤖 Made with Claude · 🍴 Forked, then ported to 5.0 with Claude · 🔗 By others, so get help on their page · ⏳ No confirmed 5.0 version as of 24 December 2026 · 🧪 Pre-release, the exact build has not been run in a game yet
 
