@@ -1,4 +1,4 @@
-# Raid HUD 1.3.0
+# Raid HUD 1.4.3
 
 A compass with task and extract markers, plus health, energy, water and ammo panels. F10 shows or hides it; everything else is in F12.
 
@@ -7,6 +7,16 @@ A compass with task and extract markers, plus health, energy, water and ammo pan
 ## Good to know
 
 - Some tasks have no marker, because the game gives them no location.
+- Places that need an item you don't carry stay hidden until you bring it.
+- Shows up to 6 tasks at once, nearest first. Story tasks always show.
+- It can also mark the bodies of players and bots you killed.
+
+### New since 1.3.0
+
+- Every spot of a task has its own marker, and +1 or +2 shows how many are grouped.
+- Markers sit in the middle of the area where you can plant. Some were up to 5 m off.
+- Task items you already have at home are no longer marked.
+- Tidier compass and body markers.
 
 ## Install
 
@@ -14,7 +24,7 @@ Close the game, then extract the zip from Releases into your SPT folder (the one
 
 ## Testing and help
 
-I tested this exact version in a raid. Built on the 5.0 beta of 9 December 2026 and not yet played on the full release.
+I play with my own build, which has a few more features. The compass and task code is the same, and I tested it in raids on SPT 5.0.0. **This exact build has not been run in a game yet**, so it is marked as a pre-release.
 
 The code was written by Claude, Anthropic's AI model, at my direction. Report bugs under Issues with your `BepInEx\LogOutput.log`, and check it for your Windows username first.
 

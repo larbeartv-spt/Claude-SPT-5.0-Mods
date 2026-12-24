@@ -15,7 +15,7 @@ Close the game, then extract the zip from Releases into your SPT folder (the one
 
 ## Testing and help
 
-I play with this version in my own game. Built on the 5.0 beta of 9 December 2026 and not yet played on the full release.
+I play with this version in my own game, on the full SPT 5.0.0 release.
 
 The code was written by Claude, Anthropic's AI model, at my direction. Report bugs under Issues with your `BepInEx\LogOutput.log`, and check it for your Windows username first.
 

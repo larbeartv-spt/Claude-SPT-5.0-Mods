@@ -16,11 +16,14 @@ using UnityEngine;
 
 namespace RaidHUD;
 
-[BepInPlugin("local.raidhud", "Raid HUD", "1.3.0")]
+[BepInPlugin("local.raidhud", "Raid HUD", "1.4.3")]
 public class Plugin : BasePlugin
 {
     internal static ManualLogSource Logger;
     internal static ConfigEntry<bool> Enabled, Compass, Tasks, Names, Extracts, Health, Ammo;
+    internal static ConfigEntry<bool> OnCompass, OnBodies, BodyClear, Group, Nearest, Counts, NeedItems;
+    internal static ConfigEntry<int> MostTasks;
+    internal static ConfigEntry<float> BodyRange, OnBodyRange;
     internal static ConfigEntry<KeyboardShortcut> Key;
     internal static ConfigEntry<float> Scale, Opacity, Width, Degrees, CompassY, HealthX, HealthY, AmmoX, AmmoY, TextSize, Backing;
 
@@ -38,6 +41,11 @@ public class Plugin : BasePlugin
         Compass = Config.Bind(c, "Show the compass", true, "The bar at the top of the screen.");
         Tasks = Config.Bind(c, "Show tasks", true, "Orange markers for tasks, purple for the story.");
         Names = Config.Bind(c, "Show names", true, "Shows a marker's name when you look toward it.");
+        Group = Config.Bind(c, "Group close markers", true, "Markers that would overlap share one icon. Look right at it for the name of each.");
+        Nearest = Config.Bind(c, "Nearest spot only", true, "A step that can be done in several places gets one marker, at the nearest one.");
+        NeedItems = Config.Bind(c, "Hide tasks without their item", true, "A place where you must leave or mark something shows only while you carry what it needs.");
+        MostTasks = Config.Bind(c, "Most tasks shown", 6, new ConfigDescription("Only the nearest tasks are marked. The story always is.", new AcceptableValueRange<int>(1, 40)));
+        Counts = Config.Bind(c, "Show how many are grouped", true, "Adds +1, +2 and so on to an icon that stands for several markers.");
         Extracts = Config.Bind(c, "Show extracts", true, "Green markers for your extracts. Yellow means it needs something first.");
         Width = Slide(c, "Width", 760, 300, 1200, "Width of the bar.");
         Degrees = Slide(c, "Degrees shown", 130, 60, 240, "How much of the horizon the bar covers.");
@@ -48,6 +56,12 @@ public class Plugin : BasePlugin
         Ammo = Config.Bind(a, "Show ammo", true, "Bullets in the gun, its name and fire mode.");
         AmmoX = Slide(a, "Distance from right", 16, 0, 1800, "How far left the panel sits.");
         AmmoY = Slide(a, "Distance from bottom", 110, 0, 1000, "How far up the panel sits.");
+        const string b = "5. Bodies";
+        OnCompass = Config.Bind(b, "Show kills on the compass", true, "A grey skull for each body you killed.");
+        OnBodies = Config.Bind(b, "Show skulls over bodies", false, "A skull over each body you killed. It shows through walls.");
+        BodyClear = Config.Bind(b, "Clear after a visit", true, "Removes a body's markers once you have stood by it for 3 seconds.");
+        BodyRange = Slide(b, "Body distance", 500, 20, 2000, "Bodies farther away than this, in meters, are not marked.");
+        OnBodyRange = Slide(b, "Skull over body distance", 150, 10, 500, "How near a body must be, in meters, for the skull over it.");
         ClassInjector.RegisterTypeInIl2Cpp<HudBehaviour>();
         AddComponent<HudBehaviour>();
         Logger.LogInfo("Loaded");
@@ -90,6 +104,7 @@ internal static class Raid
             {
                 _world = IntPtr.Zero;
                 Objectives.Clear();
+                Bodies.Clear();
                 Hud.Show(false);
                 Plugin.Logger.LogInfo("Raid over");
             }
@@ -102,6 +117,7 @@ internal static class Raid
             _world = world.Pointer;
             _readyAt = now + 1f;
             Objectives.Clear();
+            Bodies.Clear();
         }
         if (now < _readyAt) return;
 
@@ -113,6 +129,7 @@ internal static class Raid
         var visible = Plugin.Enabled.Value && health != null && health.IsAlive && !me.IsInventoryOpened;
         Hud.Show(visible);
         Objectives.Sweep(world, me, now);
+        Bodies.Tick(world, me, now);
         if (!visible) return;
 
         if (now >= _nextLayout)
@@ -121,6 +138,7 @@ internal static class Raid
             Hud.Layout();
         }
         if (Plugin.Compass.Value) Hud.DrawCompass(me);
+        Hud.DrawBodies(me);
         if (Plugin.Health.Value && now >= _nextStats)
         {
             _nextStats = now + 0.25f;

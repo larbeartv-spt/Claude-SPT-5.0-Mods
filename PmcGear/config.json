@@ -1,0 +1,12 @@
+{
+  "sidearmChance": 10,
+  "sidearmChanceWhenYouCarryOne": 35,
+  "matchYourAmmo": true,
+  "lowestPenetration": 35,
+  "highestPenetration": 55,
+  "spread": 6,
+  "lowLevelPenalty": 8,
+  "smgWeight": 0.35,
+  "shotgunWeight": 0.2,
+  "logEveryPmc": false
+}

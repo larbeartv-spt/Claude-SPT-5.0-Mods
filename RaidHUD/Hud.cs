@@ -12,13 +12,13 @@ using UnityEngine.UI;
 namespace RaidHUD;
 
 /// <summary>The HUD's picture. Text and images only change when their values do, so it costs little per frame.</summary>
-internal static class Hud
+internal static partial class Hud
 {
     private static readonly Color White = Rgb(0.95f, 0.94f, 0.91f), Grey = Rgb(0.87f, 0.87f, 0.84f), Orange = Rgb(0.94f, 0.62f, 0.15f),
-        Green = Rgb(0.59f, 0.77f, 0.35f), Yellow = Rgb(0.95f, 0.85f, 0.3f), Red = Rgb(0.89f, 0.29f, 0.29f), Blue = Rgb(0.52f, 0.72f, 0.92f), Purple = Rgb(0.8f, 0.62f, 1f);
+        Green = Rgb(0.59f, 0.77f, 0.35f), Yellow = Rgb(0.95f, 0.85f, 0.3f), Red = Rgb(0.89f, 0.29f, 0.29f), Blue = Rgb(0.52f, 0.72f, 0.92f), Purple = Rgb(0.8f, 0.62f, 1f), Bone = Rgb(0.78f, 0.78f, 0.78f);
     private static readonly string[] Points = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
     private const int Ticks = 24, Slots = 40;
-    private const float BarHeight = 38, LabelGap = 84, BarWidth = 216, BarThick = 28, NameAngle = 6;
+    private const float BarHeight = 38, LabelGap = 72, SideGap = 118, BarWidth = 216, BarThick = 28, NameAngle = 6;
 
     private class Label
     {
@@ -60,7 +60,8 @@ internal static class Hud
         internal Image Icon;
         internal Icon Shape;
         internal Label Distance;
-        internal int Meters = -1;
+        internal int Meters = -1, Others;
+        internal Label Count;  // how many more share this icon; the smaller rows put it in the distance instead
         internal bool On = true;
         internal Color Color;
 
@@ -132,6 +133,7 @@ internal static class Hud
             TaskSlots[i] = MakeSlot(false);
             ExitSlots[i] = MakeSlot(true);
         }
+        BuildBodies(root);
         _heading = Make(_compass, 0, 24, 80, 24, 18, White, TextAlignmentOptions.Center);
         _name = Make(_compass, 0, -BarHeight - 78, 700, 28, 23, White, TextAlignmentOptions.Center, true);
 
@@ -287,14 +289,16 @@ internal static class Hud
             Measure(exits, eye);
         }
 
-        Used.Clear();
+        var row = -BarHeight - 17;
         Marker best = null;
         var bestOffset = NameAngle;
-        Draw(tasks, TaskSlots, eye, heading, perDegree, half, ref best, ref bestOffset);
-        Draw(exits, ExitSlots, eye, heading, perDegree, half, ref best, ref bestOffset);
+        Draw(tasks, TaskSlots, false, ref row, eye, heading, perDegree, half, ref best, ref bestOffset);
+        Draw(exits, ExitSlots, true, ref row, eye, heading, perDegree, half, ref best, ref bestOffset);
+        Draw(Plugin.OnCompass.Value ? Bodies.Shown : NoMarkers, BodySlots, true, ref row, eye, heading, perDegree, half, ref best, ref bestOffset);
 
         _name.Show(Plugin.Names.Value && best != null);
         if (best == null) return;
+        _name.At.anchoredPosition = V2(0, row - 2);
         _name.Set($"{best.Name}, {(int)best.Distance} m", ColorOf(best));
     }
 
@@ -308,58 +312,98 @@ internal static class Hud
         markers.Sort((a, b) => a.Distance.CompareTo(b.Distance));
     }
 
-    private static void Draw(List<Marker> markers, Slot[] slots, Vector3 eye, float heading, float perDegree, float half, ref Marker best, ref float bestOffset)
+    private struct Lead
     {
+        internal Marker Marker;
+        internal float Bearing;
+        internal int Others;
+    }
+
+    private static readonly List<Lead> Leads = new();
+    private static readonly HashSet<string> Seen = new(), Near = new();
+
+    /// <summary>One row of markers, nearest first. Ones that would overlap share the nearest one's icon.</summary>
+    private static void Draw(List<Marker> markers, Slot[] slots, bool side, ref float row, Vector3 eye, float heading, float perDegree, float half, ref Marker best, ref float bestOffset)
+    {
+        var gap = side ? SideGap : LabelGap;
+        Leads.Clear();
+        Seen.Clear();
+        Near.Clear();
+        var room = Plugin.MostTasks.Value;
+        foreach (var m in markers)
+        {
+            // Tasks: one marker for each step, at its nearest spot, and only the nearest few tasks. Story always shows.
+            if (!side)
+            {
+                if (Plugin.Nearest.Value && !Seen.Add(m.Name + m.Step)) continue;
+                if (!m.Story && !Near.Contains(m.Name))
+                {
+                    if (Near.Count >= room) continue;
+                    Near.Add(m.Name);
+                }
+            }
+            if (m.Exit is not null && !IsOpen(m.Exit)) continue;
+            float x = m.Position.x - eye.x, z = m.Position.z - eye.z;
+            var bearing = (float)(Math.Atan2(x, z) * 180 / Math.PI) - _north;
+
+            // Every marker can still be named by looking right at it, even when it shares an icon.
+            var away = Math.Abs(Delta(bearing - heading));
+            if (away < bestOffset) (bestOffset, best) = (away, m);
+
+            var shared = false;
+            for (var i = 0; i < Leads.Count && !shared && Plugin.Group.Value; i++)
+            {
+                var lead = Leads[i];
+                if (Math.Abs(Delta(bearing - lead.Bearing)) * perDegree >= gap) continue;
+                lead.Others++;
+                Leads[i] = lead;
+                shared = true;
+            }
+            if (!shared && Leads.Count < Slots) Leads.Add(new Lead { Marker = m, Bearing = bearing });
+        }
+
+        Used.Clear();
         for (var i = 0; i < Slots; i++)
         {
             var slot = slots[i];
-            var m = i < markers.Count ? markers[i] : null;
-            if (m == null || (m.Exit is not null && !IsOpen(m.Exit)))
-            {
-                slot.Show(false);
-                continue;
-            }
-
-            float x = m.Position.x - eye.x, z = m.Position.z - eye.z;
-            var bearing = (float)(Math.Atan2(x, z) * 180 / Math.PI) - _north;
-            var offset = Delta(bearing - heading);
+            var offset = i < Leads.Count ? Delta(Leads[i].Bearing - heading) : float.MaxValue;
             if (Math.Abs(offset) > half)
             {
                 slot.Show(false);
                 continue;
             }
 
+            var (m, others) = (Leads[i].Marker, Plugin.Counts.Value ? Leads[i].Others : 0);
             slot.Show(true);
             var at = offset * perDegree;
-            slot.At.anchoredPosition = V2(at, -BarHeight - 17);
+            slot.At.anchoredPosition = V2(at, row);
             var color = ColorOf(m);
             if (!Same(slot.Color, color)) slot.Icon.color = slot.Color = color;
-
             if (slot.Shape != m.Icon && Icons.TryGetValue(slot.Shape = m.Icon, out var sprite)) slot.Icon.sprite = sprite;
 
             var clear = true;
             foreach (var used in Used)
-                if (Math.Abs(used - at) < LabelGap) clear = false;
+                if (Math.Abs(used - at) < gap) clear = false;
             slot.Distance.Show(clear);
-            if (clear)
+            if (slot.Count != null) slot.Count.Show(others > 0);
+            if (!clear) continue;
+            Used.Add(at);
+            var meters = (int)m.Distance;
+            if (slot.Meters != meters || slot.Others != others)
             {
-                Used.Add(at);
-                var meters = (int)m.Distance;
-                if (slot.Meters != meters) slot.Distance.Set($"{slot.Meters = meters} m", color);
-                else slot.Distance.Set(slot.Distance.Value, color);
+                (slot.Meters, slot.Others) = (meters, others);
+                slot.Distance.Set(slot.Count == null && others > 0 ? $"{meters} m  +{others}" : $"{meters} m", color);
+                if (slot.Count != null) slot.Count.Set($"+{others}", White);
             }
-            if (Math.Abs(offset) < bestOffset)
-            {
-                bestOffset = Math.Abs(offset);
-                best = m;
-            }
+            else slot.Distance.Set(slot.Distance.Value, color);
         }
+        if (Leads.Count > 0) row -= side ? 32 : 63;
     }
 
     private static bool IsOpen(ExfiltrationPoint exit) =>
         exit != null && exit.Status is not (EExfiltrationStatus.NotPresent or EExfiltrationStatus.Hidden);
 
-    private static Color ColorOf(Marker m) => m.Exit is null ? (m.Story ? Purple : Orange)
+    private static Color ColorOf(Marker m) => m.Body ? Bone : m.Exit is null ? (m.Story ? Purple : Orange)
         : m.Exit.Status is EExfiltrationStatus.RegularMode or EExfiltrationStatus.Countdown or EExfiltrationStatus.Pending ? Green : Yellow;
 
     internal static void DrawHealth(float current, float maximum, ValueStruct energy, ValueStruct water)
@@ -426,10 +470,20 @@ internal static class Hud
         var at = Rect(exit ? "Extract" : "Task", _compass, 0.5f, 1f);
         var color = exit ? Green : Orange;
         var shape = exit ? Icon.Exit : Icon.Pin;
-        var icon = Shape(at, shape, color, 0, 0, 30, 0.5f, 0.5f);
-        var slot = new Slot { At = at, Icon = icon, Shape = shape, Color = color, Distance = Make(at, 0, -30, 90, 22, 19, color, TextAlignmentOptions.Center, true) };
+        var icon = Shape(at, shape, color, 0, 0, exit ? 26 : 30, 0.5f, 0.5f);
+        var slot = new Slot { At = at, Icon = icon, Shape = shape, Color = color, Distance = exit ? Beside(at, color) : Make(at, 0, -30, 90, 22, 19, color, TextAlignmentOptions.Center, true) };
+        if (!exit) slot.Count = Make(at, 25, 7, 30, 18, 16, White, TextAlignmentOptions.Center);
         slot.Show(false);
         return slot;
+    }
+
+    /// <summary>A distance to the right of its icon, for the rows that are only one line high.</summary>
+    private static Label Beside(RectTransform at, Color color)
+    {
+        var label = Make(at, 0, 0, 90, 22, 18, color, TextAlignmentOptions.Center, true);
+        label.At.pivot = V2(0, 0.5f);
+        label.At.anchoredPosition = V2(16, 0);
+        return label;
     }
 
     private static Image Shape(RectTransform parent, Icon icon, Color color, float x, float y, float size, float ax, float ay)

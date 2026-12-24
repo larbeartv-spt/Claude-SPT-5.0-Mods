@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using EFT;
 using EFT.Interactive;
+using EFT.InventoryLogic;
 using EFT.Quests;
 using UnityEngine;
 
@@ -10,9 +11,9 @@ namespace RaidHUD;
 
 internal class Marker
 {
-    internal string Name, Note;
+    internal string Name, Note, Step;
     internal Icon Icon;
-    internal bool Story;
+    internal bool Story, Body, OnBody;
     internal Vector3 Position;
     internal ExfiltrationPoint Exit;   // null for a task
     internal float Distance;
@@ -44,6 +45,7 @@ internal static class Objectives
         Exits.Clear();
         Zones.Clear();
         QuestItems.Clear();
+        AtHome.Clear();
         Skipped.Clear();
         NameCache.Clear();
         _ready = false;
@@ -59,6 +61,7 @@ internal static class Objectives
             _ready = true;
             FindZones();
             FindExits(world, me);
+            RememberHome();
         }
         if (now < _resumeAt) return;
 
@@ -69,6 +72,12 @@ internal static class Objectives
             for (; _index < end; _index++) AddQuestItem(loot[_index]);
             if (loot != null && _index < loot.Count) return;
             (_stage, _index) = (1, 0);
+            try { Carry(me); }
+            catch (Exception ex)
+            {
+                _carryKnown = false;
+                LogOnce("reading what you carry", ex);
+            }
             return;
         }
 
@@ -91,8 +100,8 @@ internal static class Objectives
             Plugin.Logger.LogInfo($"{summary} ({quests?.Count ?? 0} tasks in profile, {QuestItems.Count} kinds of task item on the map)");
         }
         if (before != _lastLog)
-            foreach (var m in _found.Where(m => m.Story))
-                Plugin.Logger.LogInfo($"  Story: {m.Name}, {m.Icon} at {m.Position.x:0},{m.Position.y:0},{m.Position.z:0}, {m.Note}");
+            foreach (var m in _found)
+                Plugin.Logger.LogInfo($"  {(m.Story ? "Story: " : "")}{m.Name}, {m.Icon} at {m.Position.x:0},{m.Position.y:0},{m.Position.z:0}, {m.Note}");
         if (Skipped.Count > 0 && before != _lastLog) Plugin.Logger.LogInfo($"  Not shown yet: {string.Join(", ", Skipped)}");
         Skipped.Clear();
         _found = new();
@@ -110,7 +119,9 @@ internal static class Objectives
                 var id = trigger.Id;
                 if (string.IsNullOrEmpty(id)) continue;
                 if (!Zones.TryGetValue(id, out var list)) Zones[id] = list = new();
-                var at = trigger.transform.position;
+                // The area you must stand in can lie metres away from the object that holds it.
+                var box = trigger.GetComponent<BoxCollider>();
+                var at = box == null ? trigger.transform.position : trigger.transform.TransformPoint(box.center);
                 if (!list.Any(p => Math.Abs(p.x - at.x) + Math.Abs(p.z - at.z) < 3)) list.Add(at);
             }
         }
@@ -155,6 +166,82 @@ internal static class Objectives
         list.Add(loot);
     }
 
+    private static readonly Dictionary<string, int> AtHome = new();
+
+    /// <summary>
+    /// Counts the task items kept outside the raid. The game never saves that such an item was found, it looks for the item,
+    /// and in a raid it doesn't see the ones at home. So it would send you to the same one every raid.
+    /// </summary>
+    private static void RememberHome()
+    {
+        AtHome.Clear();
+        try
+        {
+            var inventory = SPTushonka.Reflection.Utils.PatchConstants.BackEndSession?.Profile?.Inventory;
+            if (inventory == null) return;
+            var items = new Il2CppSystem.Collections.Generic.List<Item>();
+            inventory.GetPlayerItemsNonAlloc(items, EPlayerItems.QuestItems);
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (items[i] is not { QuestItem: true } item) continue;
+                AtHome.TryGetValue(item.StringTemplateId, out var n);
+                AtHome[item.StringTemplateId] = n + item.StackObjectsCount;
+            }
+        }
+        catch (Exception ex) { LogOnce("reading your task items", ex); }
+        Plugin.Logger.LogInfo($"Task items you already have: {(AtHome.Count == 0 ? "none" : string.Join(", ", AtHome.Select(h => $"{Text(h.Key + " Name") ?? h.Key} x{h.Value}")))}");
+    }
+
+    /// <summary>True for a step to find a task item that you already found.</summary>
+    private static bool HasItem(Condition condition)
+    {
+        if (condition.TryCast<ConditionFindItem>() is not { target: not null } find) return false;
+        var have = 0;
+        foreach (var id in find.target)
+            if (id != null && AtHome.TryGetValue(id, out var n)) have += n;
+        return have >= Math.Max(1, (int)condition.value);
+    }
+
+    private static readonly Dictionary<string, (int All, int FoundInRaid)> Carried = new();
+    private static bool _carryKnown;
+
+    /// <summary>Counts what is on you, task items included.</summary>
+    private static void Carry(Player me)
+    {
+        _carryKnown = false;
+        Carried.Clear();
+        if (!Plugin.NeedItems.Value) return;
+        var items = new Il2CppSystem.Collections.Generic.List<Item>();
+        foreach (var where in new[] { EPlayerItems.Equipment, EPlayerItems.QuestItems })
+        {
+            items.Clear();
+            me.Profile.Inventory.GetPlayerItemsNonAlloc(items, where);
+            for (var i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                if (item == null) continue;
+                var id = item.StringTemplateId;
+                Carried.TryGetValue(id, out var had);
+                int n = item.StackObjectsCount;
+                Carried[id] = (had.All + n, had.FoundInRaid + (item.SpawnedInSession ? n : 0));
+            }
+        }
+        _carryKnown = true;
+    }
+
+    /// <summary>True for a step that places something you don't have on you.</summary>
+    private static bool LacksItem(Condition condition)
+    {
+        if (!_carryKnown || condition.TryCast<ConditionPlaceBeacon>() == null && condition.TryCast<ConditionLeaveItemAtLocation>() == null) return false;
+        var wanted = condition.TryCast<ConditionMultipleTargets>()?.target;
+        if (wanted == null || wanted.Length == 0) return false;
+        var found = condition.TryCast<ConditionItem>()?.onlyFoundInRaid ?? false;
+        var have = 0;
+        foreach (var id in wanted)
+            if (id != null && Carried.TryGetValue(id, out var n)) have += found ? n.FoundInRaid : n.All;
+        return have < Math.Max(1, (int)condition.value);
+    }
+
     private static void AddQuest(Quest quest, Player me)
     {
         if (quest == null || quest.QuestStatus != EQuestStatus.Started) return;
@@ -182,7 +269,7 @@ internal static class Objectives
             var places = Places(condition, me, out var icon);
             if (places.Count == 0 || quest.IsConditionDone(condition)) continue;
             var step = condition.id.ToString();
-            var why = secret ? "secret" : moot.Contains(step) ? "no longer needed" : !quest.CheckVisibilityStatus(condition) ? "needs an earlier step" : null;
+            var why = secret ? "secret" : moot.Contains(step) ? "no longer needed" : !quest.CheckVisibilityStatus(condition) ? "needs an earlier step" : LacksItem(condition) ? "item not on you" : HasItem(condition) ? "you already have it" : null;
             if (why != null)
             {
                 Skipped.Add($"{template.Id}/{step} ({why})");
@@ -191,9 +278,9 @@ internal static class Objectives
             var name = QuestName(quest, template, condition);
             foreach (var place in places)
             {
-                // One spot often has several steps, such as finding a thing and then marking it.
-                if (_found.Any(m => m.Name == name && Near(m.Position, place))) continue;
-                _found.Add(new Marker { Name = name, Position = place, Icon = icon, Story = template.IsMainQuest, Note = $"{template.Id}/{step}" });
+                // One spot often has several steps, such as finding a thing and then marking it. Two things to place are two spots.
+                if (_found.Any(m => m.Name == name && Near(m.Position, place) && !(icon == Icon.Place && m.Icon == Icon.Place && m.Step != step))) continue;
+                _found.Add(new Marker { Name = name, Position = place, Icon = icon, Story = template.IsMainQuest, Note = $"{template.Id}/{step}", Step = step });
             }
         }
     }
