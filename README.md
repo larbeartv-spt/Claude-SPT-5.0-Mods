@@ -1,48 +1,65 @@
-# Claude SPT 5.0 Mods
+# SPT 5.0 Mods
 
-One place to find mods that work on SPT 5.0: ones made with Claude, unofficial ports of other people's mods, and 5.0 versions made by others.
+Mods that work on **SPT 5.0.0**, all in one place.
 
-> Made for **SPT 5.0.0** (EFT 1.3.5.1.48982). Built and played on the 5.0 beta of 9 December 2026. The code of the full release was compared with that beta, which showed nothing that should break these mods, but they have not been played on the full release yet. Back up your profile first (`SPT_Runtime\user\profiles`). Not affiliated with SPT or Battlestate Games.
+[Downloads](#downloads) · [How to install](#how-to-install) · [Mods by others](#50-versions-by-others) · [Not on 5.0 yet](#not-on-50-yet) · [About](#about)
 
-## All mods
+## Downloads
 
-| Mod | What it does | Where it comes from | Status | Get it |
-|---|---|---|---|---|
-| **AI Limiter** | Puts far away bots to sleep to save FPS | 🤖 Made with Claude | ✅ Working | [Download](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/AILimiter-1.0.2) · [Code](AILimiter) |
-| **SmoothRaid** | Pauses memory cleanup in raids to avoid stutter | 🤖 Made with Claude | ✅ Working | [Download](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/SmoothRaid-1.0.1) · [Code](SmoothRaid) |
-| **Raid HUD** | Compass with tasks and extracts, health and ammo | 🤖 Made with Claude | 🧪 Pre-release | [Download](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/RaidHUD-1.3.0) · [Code](RaidHUD) |
-| **BossNotifier** | Lists and marks the bosses in a raid | 🍴 Fork of [Mattexe's mod](https://github.com/Mattexe21/BossNotifier), ported with Claude | ✅ Working | [Download](https://github.com/larbeartv-spt/BossNotifier/releases/tag/1.2.1-spt5.3) · [Code](https://github.com/larbeartv-spt/BossNotifier/tree/spt-5.0) |
-| **Show Me The Money** | Trader and flea prices in item tooltips | 🍴 Fork of [SwiftXP's mod](https://github.com/swiftxp-hub/spt-show-me-the-money), ported with Claude | ✅ Working | [Download](https://github.com/larbeartv-spt/spt-show-me-the-money/releases/tag/2.0.0-spt5.2) · [Code](https://github.com/larbeartv-spt/spt-show-me-the-money/tree/spt-5.0) |
-| **Stash Management Helper** | Better stash sorting | 🍴 Fork of [Markosz's mod](https://github.com/Markosz22/StashManagementHelper), ported with Claude | 🧪 Pre-release | [Download](https://github.com/larbeartv-spt/StashManagementHelper/releases/tag/0.3.0-spt5.2) · [Code](https://github.com/larbeartv-spt/StashManagementHelper/tree/spt-5.0) |
-| **Brighter Interiors** | Less dark building interiors | 🔗 Updated by its author, 7Bpencil | Official 5.0 version | [Author's download](https://github.com/7Bpencil/SPT.BrighterInteriors/releases/tag/1.1.2) |
-| **Use Items Anywhere** | Use items without moving them to your rig or pockets | 🔗 Updated by its author, CJ-SPT | Official 5.0 version | [Author's download](https://github.com/CJ-SPT/UseItemsAnywhere/releases/tag/V3.0.0) |
-| **SAIN** | Smarter bots | 🔗 Original by Solarint, ported by NeoMindStd | Code only, no download | [Their page](https://github.com/NeoMindStd/SAIN/tree/port/spt5-48982) |
-| **BigBrain** | Needed by SAIN | 🔗 Updated by its author, DrakiaXYZ | Official 5.0 version | [Author's download](https://sp-mod.com/mod/902/bigbrain) |
-| **Waypoints** | Better bot paths, needed by SAIN | 🔗 Original by DrakiaXYZ, ported by NeoMindStd | Code only, no download | [Their page](https://github.com/NeoMindStd/SPT-Waypoints/tree/port/spt5-48982) |
+**Made with Claude**
 
-**Made with Claude / ported with Claude:** get help here or on the fork's page, not from the original author. **🔗 Links:** not mine, so get help from their own pages.
+| Mod | What it does | Download |
+|---|---|---|
+| [AI Limiter](AILimiter) | Puts far away bots to sleep to save FPS | [**1.0.2**](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/AILimiter-1.0.2) |
+| [SmoothRaid](SmoothRaid) | Pauses memory cleanup in raids to avoid stutter | [**1.0.1**](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/SmoothRaid-1.0.1) |
+| [Raid HUD](RaidHUD) | Compass with tasks and extracts, health and ammo | [**1.3.0**](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/RaidHUD-1.3.0) 🧪 |
 
-- ✅ **Working:** I play with this version in my own game, on the 5.0 beta.
-- 🧪 **Pre-release:** I play with a slightly different version. This exact build has not been tested in a game yet.
+**Forks, ported to 5.0 with Claude**
 
-The SAIN port was made alongside NeoMindStd's [own BigBrain port](https://github.com/NeoMindStd/SPT-BigBrain/tree/port/spt5-48982). I have not tried it with the official BigBrain 2.0.0.
+| Mod | What it does | Original by | Download |
+|---|---|---|---|
+| [BossNotifier](https://github.com/larbeartv-spt/BossNotifier) | Lists and marks the bosses in a raid | [Mattexe](https://github.com/Mattexe21/BossNotifier) | [**1.2.1**](https://github.com/larbeartv-spt/BossNotifier/releases/tag/1.2.1-spt5.3) |
+| [Show Me The Money](https://github.com/larbeartv-spt/spt-show-me-the-money) | Trader and flea prices in item tooltips | [SwiftXP](https://github.com/swiftxp-hub/spt-show-me-the-money) | [**2.0.0**](https://github.com/larbeartv-spt/spt-show-me-the-money/releases/tag/2.0.0-spt5.2) |
+| [Stash Management Helper](https://github.com/larbeartv-spt/StashManagementHelper) | Better stash sorting | [Markosz](https://github.com/Markosz22/StashManagementHelper) | [**0.3.0**](https://github.com/larbeartv-spt/StashManagementHelper/releases/tag/0.3.0-spt5.2) 🧪 |
 
-## No 5.0 version to link yet
+🧪 Pre-release: this exact build has not been tested in a game yet.
 
-As of 24 December 2026 I found no confirmed 5.0 version of these. Their licenses, or having none, mean I can't share a port without the author's permission.
+## How to install
 
-| Mod | Original |
+1. Close the game and back up your profile (`SPT_Runtime\user\profiles`).
+2. Open a download link and get the zip under **Assets**.
+3. Extract it into your SPT folder, the one with `EscapeFromTarkov.exe`.
+
+## 5.0 versions by others
+
+Updated by their own authors or other modders. Get help on their pages.
+
+| Mod | What it does | 5.0 version by | Link |
+|---|---|---|---|
+| BigBrain | Needed by SAIN | DrakiaXYZ, the author | [Download](https://sp-mod.com/mod/902/bigbrain) |
+| Brighter Interiors | Less dark building interiors | 7Bpencil, the author | [Download](https://github.com/7Bpencil/SPT.BrighterInteriors/releases/tag/1.1.2) |
+| Use Items Anywhere | Use items without moving them to your rig or pockets | CJ-SPT, the author | [Download](https://github.com/CJ-SPT/UseItemsAnywhere/releases/tag/V3.0.0) |
+| SAIN | Smarter bots | NeoMindStd, original by Solarint | [Code only](https://github.com/NeoMindStd/SAIN/tree/port/spt5-48982) |
+| Waypoints | Better bot paths, needed by SAIN | NeoMindStd, original by DrakiaXYZ | [Code only](https://github.com/NeoMindStd/SPT-Waypoints/tree/port/spt5-48982) |
+
+"Code only" means you have to build it yourself. The SAIN port was made alongside NeoMindStd's [own BigBrain port](https://github.com/NeoMindStd/SPT-BigBrain/tree/port/spt5-48982), and I have not tried it with the official BigBrain.
+
+## Not on 5.0 yet
+
+I found no confirmed 5.0 version of these as of 24 December 2026. Sharing a port needs the author's permission.
+
+| Mod | Author |
 |---|---|
-| Server Value Modifier | [GhostFenixx](https://github.com/GhostFenixx/svm-csharp) |
-| Hidden Caches | [RaiRaiTheRaichu](https://github.com/RaiRaiTheRaichu/HiddenCaches) |
-| GamePanelHUD | [kmyuhkyuk](https://github.com/kmyuhkyuk/GamePanelHUD) |
+| [GamePanelHUD](https://github.com/kmyuhkyuk/GamePanelHUD) | kmyuhkyuk |
+| [Hidden Caches](https://github.com/RaiRaiTheRaichu/HiddenCaches) | RaiRaiTheRaichu |
+| [Server Value Modifier](https://github.com/GhostFenixx/svm-csharp) | GhostFenixx |
 
-Made or found a 5.0 version of a mod? Open an issue and I'll add a link. If you are an author and want something changed or removed, open an issue too.
+Know of one? [Open an issue](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/issues) and I'll add it.
 
-## Built with Claude
+## About
 
-The code for my mods and ports was written by Claude, Anthropic's AI model, at my direction. This is a personal project, not made or endorsed by Anthropic. Please report bugs under Issues, with your `BepInEx\LogOutput.log`. Logs can contain your Windows username, so check before posting.
-
-## License
-
-My mods are MIT, see `LICENSE`. Each fork keeps its original author's license.
+- **Testing:** I play with these mods on the 5.0 beta of 9 December 2026. The full release's code was compared with it and showed nothing that should break them, but they have not been played on the full release yet.
+- **Built with Claude:** the code for my mods and ports was written by Claude, Anthropic's AI model, at my direction. This is a personal project, not made or endorsed by Anthropic, SPT or Battlestate Games.
+- **Bugs:** open an issue with your `BepInEx\LogOutput.log`. Check it for your Windows username first.
+- **Authors:** if you want something changed or removed, open an issue.
+- **License:** my mods are [MIT](LICENSE). Each fork keeps its original license.
