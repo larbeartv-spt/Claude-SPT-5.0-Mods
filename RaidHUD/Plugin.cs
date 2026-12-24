@@ -16,7 +16,7 @@ using UnityEngine;
 
 namespace RaidHUD;
 
-[BepInPlugin("local.raidhud", "Raid HUD", "1.4.3")]
+[BepInPlugin("local.raidhud", "Raid HUD", "1.4.4")]
 public class Plugin : BasePlugin
 {
     internal static ManualLogSource Logger;
@@ -108,6 +108,7 @@ internal static class Raid
                 Hud.Show(false);
                 Plugin.Logger.LogInfo("Raid over");
             }
+            Objectives.RememberHome(Time.unscaledTime);
             return;
         }
 

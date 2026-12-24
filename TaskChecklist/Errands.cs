@@ -45,13 +45,24 @@ internal static class Errands
         QueuePacking();
     }
 
-    internal static void Buy(Need only = null)
+    /// <param name="agreed">What the button said it would cost. Nothing is bought if that is no longer true.</param>
+    internal static void Buy(Need only, string agreed)
     {
-        if (Busy) return;
+        if (Busy || !Plugin.AllowBuying.Value) return;
+        if (Price(only) != agreed)
+        {
+            Message = "The price changed, nothing was bought";
+            Plugin.Logger.LogInfo($"Not bought: agreed to {agreed}, now {Price(only)}");
+            return;
+        }
         Begin(true, only);
         foreach (var need in Wanted)
             foreach (var (offer, count) in need.Buying) ToBuy.Enqueue((need, offer, count));
     }
+
+    /// <summary>What buying this, or without it everything on this map, costs now.</summary>
+    internal static string Price(Need only) => string.Join(" + ", (only == null ? Checklist.Here : [only]).SelectMany(n => n.Buying)
+        .GroupBy(b => b.Offer.Money).Select(g => Offers.Sum(g.Key, g.Sum(b => b.Offer.Cost(b.Count)))));
 
     private static Need _only;
     private static IEnumerable<Need> Wanted => _only == null ? Checklist.Here : [_only];
@@ -81,7 +92,15 @@ internal static class Errands
         catch (Exception ex)
         {
             Plugin.Logger.LogError($"Stopped while {_doing ?? "starting"}: {ex}");
-            return Finish("Stopped after an error, see the log");
+            // The game may have paid already. If that can't be checked, don't buy anything else.
+            var tooMuch = false;
+            try { tooMuch = PaidTooMuch(); }
+            catch (Exception e)
+            {
+                Plugin.AllowBuying.Value = false;
+                Plugin.Logger.LogError($"Couldn't check what was paid, buying is switched off: {e}");
+            }
+            return Finish(tooMuch ? "Too much money was taken! Buying is switched off now" : "Stopped after an error, see the log");
         }
     }
 
@@ -92,8 +111,10 @@ internal static class Errands
             if (!_step.IsCompleted)
             {
                 // Never tried again: the server may have done it even if the answer is late.
-                return Time.unscaledTime - _since > AnswerTimeout && Finish("Stopped, the game didn't answer");
+                if (Time.unscaledTime - _since <= AnswerTimeout) return false;
+                return Finish(PaidTooMuch() ? "Too much money was taken! Buying is switched off now" : "Stopped, the game didn't answer");
             }
+            if (PaidTooMuch()) return Finish("Too much money was taken! Buying is switched off now");
             var bad = _step.IsFaulted || _step.IsCanceled || _step.Result == null || _step.Result.Failed;
             if (bad)
             {
@@ -115,20 +136,6 @@ internal static class Errands
         var controller = Controller();
         if (controller == null) return Finish("Your inventory isn't ready, try again");
 
-        if (_paying != null)
-        {
-            var paid = _had - Total(controller, _paying);
-            var tooMuch = paid > _cost + 1;
-            Plugin.Logger.LogInfo($"[diag] Paid {Offers.Sum(_paying, (int)paid)}, the price was {Offers.Sum(_paying, _cost)}");
-            _paying = null;
-            if (tooMuch)
-            {
-                Plugin.Buttons.Value = false;  // stays off, also after a restart
-                Plugin.Logger.LogError("That took more than the price. Buying is switched off, please report this.");
-                return Finish("Too much money was taken! Buying is switched off now");
-            }
-        }
-
         if (ToBuy.Count > 0)
         {
             var (need, offer, count) = ToBuy.Dequeue();
@@ -142,6 +149,8 @@ internal static class Errands
                 NoMoney.Add(Checklist.ItemName(need));
                 return false;
             }
+            if (money.Sum(m => (long)m.Count) != cost || money.Any(m => m.Count <= 0 || m.Count > m.Item.StackObjectsCount || m.Item.StringTemplateId != offer.Money))
+                throw new InvalidOperationException($"the payment doesn't add up to {cost}, nothing was sent");
             if (offer.Flea != null) Flea.Forget(offer.Item);
             (_paying, _had, _cost) = (offer.Money, Total(controller, offer.Money), cost);
             Start($"buying {count} x {offer.Item} from {offer.Trader} for {Offers.Sum(offer.Money, cost)}",
@@ -227,6 +236,25 @@ internal static class Errands
         for (var i = 0; i < items.Count; i++)
             if (items[i] != null) list.Add(items[i]);
         return list;
+    }
+
+    /// <summary>Compares what you have now with what you had before the last purchase. If more than the price is gone, buying is switched off for good.</summary>
+    private static bool PaidTooMuch()
+    {
+        if (_paying == null) return false;
+        var controller = Controller();
+        if (controller == null)
+        {
+            Plugin.Logger.LogError($"Couldn't check what was paid while {_doing}");
+            return false;
+        }
+        var (money, paid, cost) = (_paying, _had - Total(controller, _paying), _cost);
+        _paying = null;
+        Plugin.Logger.LogInfo($"[diag] Paid {paid:N0} of {money}, the price was {cost:N0}");
+        if (paid <= cost) return false;
+        Plugin.AllowBuying.Value = false;
+        Plugin.Logger.LogError($"That took {paid - cost:N0} more than the price. Buying is switched off, please report this.");
+        return true;
     }
 
     private static long Total(InventoryController controller, string money) =>

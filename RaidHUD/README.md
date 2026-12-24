@@ -1,4 +1,4 @@
-# Raid HUD 1.4.3
+# Raid HUD 1.4.4
 
 A compass with task and extract markers, plus health, energy, water and ammo panels. F10 shows or hides it; everything else is in F12.
 
@@ -10,6 +10,11 @@ A compass with task and extract markers, plus health, energy, water and ammo pan
 - Places that need an item you don't carry stay hidden until you bring it.
 - Shows up to 6 tasks at once, nearest first. Story tasks always show.
 - It can also mark the bodies of players and bots you killed.
+
+### New in 1.4.4
+
+- Tasks that belong to another map no longer put a marker on this one.
+- Task items kept at home are now counted in the menu, so they are recognized in raids.
 
 ### New since 1.3.0
 

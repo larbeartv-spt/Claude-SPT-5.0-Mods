@@ -21,11 +21,11 @@ using UnityEngine;
 
 namespace TaskChecklist;
 
-[BepInPlugin("local.taskchecklist", "Task Checklist", "1.3.2")]
+[BepInPlugin("local.taskchecklist", "Task Checklist", "1.3.3")]
 public class Plugin : BasePlugin
 {
     internal static ManualLogSource Logger;
-    internal static ConfigEntry<bool> Enabled, Unknown, Buttons, UseFlea, TaskNames, Folded;
+    internal static ConfigEntry<bool> Enabled, AllowBuying, Unknown, Buttons, UseFlea, TaskNames, Folded;
     internal static ConfigEntry<KeyboardShortcut> Key;
     internal static ConfigEntry<float> X, Y, Size, Backing;
     internal static ConfigEntry<int> Most;
@@ -40,6 +40,7 @@ public class Plugin : BasePlugin
         Key = Config.Bind(g, "Show or hide key", new KeyboardShortcut(KeyCode.F9), "Press on the map screen to show or hide the list.");
         Unknown = Config.Bind(g, "Show tasks without a known map", true, "The game doesn't say where some items go. The mod learns the map when you play it.");
         Buttons = Config.Bind(g, "Show the Take and Buy buttons", true, "On the map screen only. Take puts the items from your stash on you. Buy asks once more, then pays the seller and packs the items.");
+        AllowBuying = Config.Bind(g, "Allow buying", true, "Turns the Buy buttons on. The mod switches this off by itself if a purchase ever takes more than the price.");
         UseFlea = Config.Bind(g, "Check the flea market", true, "Also looks at other players' offers for what you are missing, and uses the cheapest. Needs the flea market to be open to you.");
         TaskNames = Config.Bind(l, "Show task names", false, "Adds a small line under each item with the tasks it is for.");
         Folded = Config.Bind(l, "Folded up", false, "Shows only the title. The + and - button does the same.");

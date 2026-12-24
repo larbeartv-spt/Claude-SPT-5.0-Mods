@@ -1,4 +1,4 @@
-# Task Checklist 1.3.2
+# Task Checklist 1.3.3
 
 > ⚠️ **Using 1.3.1? Update before you press Buy again.** In 1.3.1, buying from the flea market took the whole stack of money instead of the price. Buying from traders was not affected. SPT keeps profile backups in `SPT_Runtime\user\profiles\backups` if it happened to you.
 
@@ -17,7 +17,8 @@ Pick a map and see which items your active tasks need you to bring there: what y
 - Trader purchase limits are respected. When a trader runs out, it uses the flea market.
 - Items that must be found in raid are listed but never bought.
 - After a purchase it compares your money with the price. If too much was taken, it switches its buttons off and says so.
-- The flea payment fix in 1.3.2 has not been tried in a game yet. For your first flea purchase, split off a small stack: the smallest stack is used first.
+- If the price changes after your first click, it asks again. If the payment doesn't add up to the price exactly, nothing is sent.
+- "Allow buying" in F12 turns buying off completely. It also switches off by itself if a purchase ever takes too much.
 
 ## Install
 
@@ -25,7 +26,7 @@ Close the game, then extract the zip from Releases into your SPT folder (the one
 
 ## Testing and help
 
-I play with my own build, which has a few more features and the same fix. **The payment fix has not been run in a game yet**, so this version is marked as a pre-release.
+I play with my own build, which has a few more features and the same buying code. In it, two flea purchases were checked against my save on SPT 5.0.0: only the price was taken, also from a stack larger than the price. **This exact build has not been run in a game yet, and buying from traders has not been tried since the new checks were added**, so it is marked as a pre-release.
 
 The code was written by Claude, Anthropic's AI model, at my direction. Report bugs under Issues with your `BepInEx\LogOutput.log`, and check it for your Windows username first.
 

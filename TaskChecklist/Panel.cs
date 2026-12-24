@@ -27,6 +27,7 @@ internal static class Panel
     private static readonly Btn Take = new(), Buy = new(), Fold = new();
     private static float _sureUntil;
     private static string _sureFor;  // the item the second press is for, "" for all
+    private static string _surePrice;  // what that press agreed to pay
     private static bool _on;
 
     // While dragging, the new place or size is only kept here; the settings file is written once, on letting go.
@@ -81,7 +82,7 @@ internal static class Panel
             var need = _act ? l.Need : null;
             var x = 0f;
             // From the right edge inwards, so they stand in a column.
-            Put(l.Buy, need?.Buying.Count > 0, Sure(need?.Key) ? "Sure?" : $"Buy {need?.Buying.Sum(b => b.Count)}", ref x, _size * 0.4f, line * 0.86f, 0.85f);
+            Put(l.Buy, Plugin.AllowBuying.Value && need?.Buying.Count > 0, Sure(need?.Key) ? $"Sure? Pay {_surePrice}" : $"Buy {need?.Buying.Sum(b => b.Count)}", ref x, _size * 0.4f, line * 0.86f, 0.85f);
             Put(l.Take, need?.ToTake > 0, $"Take {need?.ToTake}", ref x, _size * 0.4f, line * 0.86f, 0.85f);
             l.Buy.Back.color = Sure(need?.Key) ? Asking : Plain;
             if (!on) continue;
@@ -101,7 +102,7 @@ internal static class Panel
         var cost = string.Join(" + ", buy.SelectMany(n => n.Buying).GroupBy(b => b.Offer.Money).Select(g => Offers.Sum(g.Key, g.Sum(b => b.Offer.Cost(b.Count)))));
         var foot = pad;
         Put(Take, _act && !folded && take.Count > 1, $"Take all {take.Sum(n => n.ToTake)}", ref foot, pad, tall, 1);
-        Put(Buy, _act && !folded && buy.Count > 1, Sure("") ? $"Sure? Pay {cost}" : $"Buy all: {cost}", ref foot, pad, tall, 1);
+        Put(Buy, _act && !folded && Plugin.AllowBuying.Value && buy.Count > 1, Sure("") ? $"Sure? Pay {cost}" : $"Buy all: {cost}", ref foot, pad, tall, 1);
         Take.Rect.anchoredPosition = V2(pad, pad);
         Buy.Rect.anchoredPosition = V2(Take.Rect.gameObject.activeSelf ? pad * 2 + Take.Rect.sizeDelta.x : pad, pad);
         Buy.Back.color = Sure("") ? Asking : Plain;
@@ -200,15 +201,16 @@ internal static class Panel
     {
         if (!_act) return;
         var key = need?.Key ?? "";
-        if (!Sure(key))
+        var price = Errands.Price(need);
+        if (!Sure(key) || price != _surePrice)  // a new price asks again
         {
-            (_sureFor, _sureUntil) = (key, Time.unscaledTime + 5);
+            (_sureFor, _sureUntil, _surePrice) = (key, Time.unscaledTime + 5, price);
             Draw();
             return;
         }
         if (_sureUntil - Time.unscaledTime > 4.5f) return;  // a double-click is not a yes
         _sureUntil = 0;
-        Errands.Buy(need);
+        Errands.Buy(need, price);
     }
 
     private static void Build()

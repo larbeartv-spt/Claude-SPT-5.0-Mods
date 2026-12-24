@@ -36,7 +36,7 @@ internal static class Objectives
     private static bool _ready;
     private static int _stage, _index;
     private static float _resumeAt;
-    private static string _lastLog;
+    private static string _lastLog, _map;
 
     internal static void Clear()
     {
@@ -45,7 +45,6 @@ internal static class Objectives
         Exits.Clear();
         Zones.Clear();
         QuestItems.Clear();
-        AtHome.Clear();
         Skipped.Clear();
         NameCache.Clear();
         _ready = false;
@@ -61,7 +60,8 @@ internal static class Objectives
             _ready = true;
             FindZones();
             FindExits(world, me);
-            RememberHome();
+            _map = world.LocationId;
+            Plugin.Logger.LogInfo($"Task items you already have: {(AtHome.Count == 0 ? "none" : string.Join(", ", AtHome.Select(h => $"{Text(h.Key + " Name") ?? h.Key} x{h.Value}")))}");
         }
         if (now < _resumeAt) return;
 
@@ -168,28 +168,37 @@ internal static class Objectives
 
     private static readonly Dictionary<string, int> AtHome = new();
 
+    private static float _nextLook;
+
     /// <summary>
-    /// Counts the task items kept outside the raid. The game never saves that such an item was found, it looks for the item,
-    /// and in a raid it doesn't see the ones at home. So it would send you to the same one every raid.
+    /// Counts your task items while you are in the menu. The game never saves that such an item was found, it looks for the item,
+    /// and in a raid the ones kept at home are gone from what it can see. So it would send you to the same one every raid.
     /// </summary>
-    private static void RememberHome()
+    internal static void RememberHome(float now)
     {
-        AtHome.Clear();
+        if (now < _nextLook) return;
+        _nextLook = now + 3;
         try
         {
             var inventory = SPTushonka.Reflection.Utils.PatchConstants.BackEndSession?.Profile?.Inventory;
-            if (inventory == null) return;
-            var items = new Il2CppSystem.Collections.Generic.List<Item>();
-            inventory.GetPlayerItemsNonAlloc(items, EPlayerItems.QuestItems);
-            for (var i = 0; i < items.Count; i++)
+            if (inventory?.QuestStashItems == null) return;
+            var kept = new Il2CppSystem.Collections.Generic.List<Item>();
+            ItemExtensions.GetAllItemsFromCollectionNonAlloc(inventory.QuestStashItems, kept);
+            var any = false;
+            for (var i = 0; i < kept.Count; i++) any |= kept[i] is { QuestItem: true };
+            // Nothing there also happens when a raid is loading; what was seen before still counts then.
+            if (!any && AtHome.Count > 0) return;
+            if (inventory.QuestRaidItems != null) ItemExtensions.GetAllItemsFromCollectionNonAlloc(inventory.QuestRaidItems, kept);
+            AtHome.Clear();
+            var seen = new HashSet<string>();
+            for (var i = 0; i < kept.Count; i++)
             {
-                if (items[i] is not { QuestItem: true } item) continue;
+                if (kept[i] is not { QuestItem: true } item || !seen.Add(item.Id)) continue;
                 AtHome.TryGetValue(item.StringTemplateId, out var n);
                 AtHome[item.StringTemplateId] = n + item.StackObjectsCount;
             }
         }
         catch (Exception ex) { LogOnce("reading your task items", ex); }
-        Plugin.Logger.LogInfo($"Task items you already have: {(AtHome.Count == 0 ? "none" : string.Join(", ", AtHome.Select(h => $"{Text(h.Key + " Name") ?? h.Key} x{h.Value}")))}");
     }
 
     /// <summary>True for a step to find a task item that you already found.</summary>
@@ -312,6 +321,10 @@ internal static class Objectives
         else if (condition.TryCast<ConditionCounterCreator>() is { } counter)
         {
             var list = counter.Conditions?.List;
+            // Several maps can have a zone of the same name, so a step that names its maps only counts there.
+            for (var i = 0; list != null && i < list.Count; i++)
+                if (list[i]?.TryCast<ConditionLocation>()?.target is { Length: > 0 } maps && !string.IsNullOrEmpty(_map) && !maps.Any(m => string.Equals(m, _map, StringComparison.OrdinalIgnoreCase)))
+                    return found;
             for (var i = 0; list != null && i < list.Count; i++)
             {
                 var part = list[i];
