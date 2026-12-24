@@ -26,7 +26,7 @@ Close the game, then extract the zip from Releases into your SPT folder (the one
 
 ## Testing and help
 
-I play with my own build, which has a few more features and the same buying code. In it, two flea purchases were checked against my save on SPT 5.0.0: only the price was taken, also from a stack larger than the price. **This exact build has not been run in a game yet, and buying from traders has not been tried since the new checks were added**, so it is marked as a pre-release.
+I play with my own build, which has a few more features and the same buying code. In it, five flea purchases (roubles and dollars) and one trader purchase were checked against my save on SPT 5.0.0: only the price was taken every time, also from a stack larger than the price. **This exact build has not been run in a game yet**, so it is marked as a pre-release.
 
 The code was written by Claude, Anthropic's AI model, at my direction. Report bugs under Issues with your `BepInEx\LogOutput.log`, and check it for your Windows username first.
 
