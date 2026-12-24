@@ -14,7 +14,7 @@ Close the game, then extract the zip from Releases into your SPT folder (the one
 
 ## Testing and help
 
-I play with a slightly different version. **This exact build has not been tested in a game yet**, so it is marked as a pre-release. Built on the 5.0 beta of 9 December 2026 and not yet played on the full release.
+I tested this exact version in a raid. Built on the 5.0 beta of 9 December 2026 and not yet played on the full release.
 
 The code was written by Claude, Anthropic's AI model, at my direction. Report bugs under Issues with your `BepInEx\LogOutput.log`, and check it for your Windows username first.
 
