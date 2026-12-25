@@ -16,16 +16,16 @@ using UnityEngine;
 
 namespace RaidHUD;
 
-[BepInPlugin("local.raidhud", "Raid HUD", "1.4.4")]
+[BepInPlugin("local.raidhud", "Raid HUD", "1.5.0")]
 public class Plugin : BasePlugin
 {
     internal static ManualLogSource Logger;
     internal static ConfigEntry<bool> Enabled, Compass, Tasks, Names, Extracts, Health, Ammo;
-    internal static ConfigEntry<bool> OnCompass, OnBodies, BodyClear, Group, Nearest, Counts, NeedItems;
+    internal static ConfigEntry<bool> OnCompass, OnBodies, BodyClear, Group, Nearest, Counts, NeedItems, Levels;
     internal static ConfigEntry<int> MostTasks;
     internal static ConfigEntry<float> BodyRange, OnBodyRange;
     internal static ConfigEntry<KeyboardShortcut> Key;
-    internal static ConfigEntry<float> Scale, Opacity, Width, Degrees, CompassY, HealthX, HealthY, AmmoX, AmmoY, TextSize, Backing;
+    internal static ConfigEntry<float> Scale, Opacity, Width, Degrees, CompassY, HealthX, HealthY, AmmoX, AmmoY, TextSize, Backing, LevelRange;
 
     public override void Load()
     {
@@ -47,6 +47,8 @@ public class Plugin : BasePlugin
         MostTasks = Config.Bind(c, "Most tasks shown", 6, new ConfigDescription("Only the nearest tasks are marked. The story always is.", new AcceptableValueRange<int>(1, 40)));
         Counts = Config.Bind(c, "Show how many are grouped", true, "Adds +1, +2 and so on to an icon that stands for several markers.");
         Extracts = Config.Bind(c, "Show extracts", true, "Green markers for your extracts. Yellow means it needs something first.");
+        Levels = Config.Bind(c, "Show up and down arrows", true, "An arrow beside a marker close by when it is on a floor above or below you.");
+        LevelRange = Slide(c, "Arrow distance", 25, 5, 100, "How near a marker must be, in meters, for its arrow.");
         Width = Slide(c, "Width", 760, 300, 1200, "Width of the bar.");
         Degrees = Slide(c, "Degrees shown", 130, 60, 240, "How much of the horizon the bar covers.");
         CompassY = Slide(c, "Distance from top", 122, 0, 400, "How far down the bar sits. 122 clears the quick-use slots; 16 is the top edge.");

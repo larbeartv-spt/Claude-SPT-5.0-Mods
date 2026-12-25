@@ -62,6 +62,8 @@ internal static partial class Hud
         internal Label Distance;
         internal int Meters = -1, Others;
         internal Label Count;  // how many more share this icon; the smaller rows put it in the distance instead
+        internal Image Arrow;  // up or down, for a marker close by on another floor
+        internal int Level;
         internal bool On = true;
         internal Color Color;
 
@@ -299,7 +301,7 @@ internal static partial class Hud
         _name.Show(Plugin.Names.Value && best != null);
         if (best == null) return;
         _name.At.anchoredPosition = V2(0, row - 2);
-        _name.Set($"{best.Name}, {(int)best.Distance} m", ColorOf(best));
+        _name.Set($"{best.Name}, {(int)best.Distance} m{(best.Missing == null ? "" : ", " + best.Missing)}", ColorOf(best));
     }
 
     private static void Measure(List<Marker> markers, Vector3 eye)
@@ -381,6 +383,8 @@ internal static partial class Hud
             if (!Same(slot.Color, color)) slot.Icon.color = slot.Color = color;
             if (slot.Shape != m.Icon && Icons.TryGetValue(slot.Shape = m.Icon, out var sprite)) slot.Icon.sprite = sprite;
 
+            Point(slot, m, eye.y);
+
             var clear = true;
             foreach (var used in Used)
                 if (Math.Abs(used - at) < gap) clear = false;
@@ -398,6 +402,22 @@ internal static partial class Hud
             else slot.Distance.Set(slot.Distance.Value, color);
         }
         if (Leads.Count > 0) row -= side ? 32 : 63;
+    }
+
+    private static readonly HashSet<string> Pointed = new();
+
+    /// <summary>An arrow for a marker close by that is on another floor.</summary>
+    private static void Point(Slot slot, Marker m, float feet)
+    {
+        if (slot.Arrow == null) return;
+        var level = Plugin.Levels.Value && m.Distance <= Plugin.LevelRange.Value ? Floors.Compare(feet, m.Position.y + m.Below, m.Position.y + m.Above) : 0;
+        if (slot.Level == level) return;
+        slot.Level = level;
+        slot.Arrow.enabled = level != 0;
+        if (level == 0) return;
+        if (Icons.TryGetValue(level > 0 ? Icon.Up : Icon.Down, out var sprite)) slot.Arrow.sprite = sprite;
+        if (Pointed.Count < 60 && Pointed.Add($"{m.Name}{level}"))
+            Plugin.Logger.LogInfo($"Arrow {(level > 0 ? "up" : "down")} for {m.Name}: {m.Distance:0} m away at height {m.Position.y + m.Below:0.0} to {m.Position.y + m.Above:0.0}, you are at {feet:0.0}");
     }
 
     private static bool IsOpen(ExfiltrationPoint exit) =>
@@ -473,8 +493,16 @@ internal static partial class Hud
         var icon = Shape(at, shape, color, 0, 0, exit ? 26 : 30, 0.5f, 0.5f);
         var slot = new Slot { At = at, Icon = icon, Shape = shape, Color = color, Distance = exit ? Beside(at, color) : Make(at, 0, -30, 90, 22, 19, color, TextAlignmentOptions.Center, true) };
         if (!exit) slot.Count = Make(at, 25, 7, 30, 18, 16, White, TextAlignmentOptions.Center);
+        slot.Arrow = MakeArrow(at);
         slot.Show(false);
         return slot;
+    }
+
+    private static Image MakeArrow(RectTransform at)
+    {
+        var arrow = Shape(at, Icon.Up, White, -25, 0, 20, 0.5f, 0.5f);
+        arrow.enabled = false;
+        return arrow;
     }
 
     /// <summary>A distance to the right of its icon, for the rows that are only one line high.</summary>

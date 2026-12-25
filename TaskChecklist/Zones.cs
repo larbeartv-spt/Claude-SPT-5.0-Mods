@@ -20,4 +20,14 @@ internal static class Zones
         ["streets"] = ["Mark_BTR_1", "Mark_BTR_2", "Mark_BTR_3", "Mark_BTR_4", "Mark_BTR_5", "Mark_BTR_6", "Zone_death_strending", "Zone_mutant", "Zone_silient_hill_ward", "Zone_silient_toilet", "quest_zone_hide_2st_mech", "quest_zone_hide_barber1", "quest_zone_hide_barber2", "quest_zone_hide_sillent", "quest_zone_hide_sillent2", "quest_zone_keeper10_place", "quest_zone_keeper8_1_hide1", "quest_zone_keeper8_1_hide2", "quest_zone_place_c14_revx_1", "quest_zone_place_c14_revx_2", "quest_zone_place_c14_revx_3", "streets_atm_place_02", "streets_police_leave_item", "streets_unlock_lightkeeper_leave_mark_room"],
         ["woods"] = ["Bear_in_car", "Case_rpg_keeper", "NosQuests_11_wood_place", "NosQuests_8_wood_place", "Pack_of_cartridges_1", "Pack_of_cartridges_2", "Pack_of_cartridges_3", "Place_item_tools_woods", "Reb_keeper", "Zone_for_RPG_1", "Zone_for_RPG_2", "Zone_for_RPG_3", "bar_fuel3_1", "bar_fuel3_2", "bar_fuel3_3", "customs_unlock_lightkeeper_leave_item_shack", "fix_tower", "huntsman_005_1", "huntsman_005_2", "meh_45_radio_area_mark_1", "meh_45_radio_area_mark_2", "meh_45_radio_area_mark_3", "meh_45_radio_area_mark_4", "nf2024_1", "place_2A2_unlock_3_woods", "place_THX_15", "place_keeper5_1", "place_keeper5_2", "place_peacemaker_007_2_N2", "place_peacemaker_007_2_N2_1", "place_skier_11_1", "place_skier_12_3", "q14_8_1", "q14_8_2", "q14_8_3", "q14_8_4", "q14_8_5", "woods_place_transit"],
     };
+
+    // Where tasks want a signal flare launched. All take a yellow one, but for these two.
+    internal static readonly Dictionary<string, string> Flares = new()
+    {
+        ["customs_unlock_lightkeeper_flare"] = "customs", ["quest_terminal_flare_zone"] = "customs", ["quest_zone_flyer_ticket"] = "interchange", ["NosQuests_5_Flaer"] = "woods",
+        ["lighthouse_flare_house"] = "lighthouse", ["Final_flare_btr"] = "lighthouse", ["Final_flare_btr_2"] = "lighthouse",
+        ["quest_zone_keeper4_flare"] = "reserve", ["jaegar_collection_point_rezerve_base_flare"] = "reserve", ["flaer_transit_to_rezerve"] = "reserve", ["Event_terminal_zone_flare"] = "reserve",
+        ["quest_zone_last_flare"] = "streets", ["quest_zone_prod_flare"] = "streets", ["streets_kord_flare_tram"] = "streets",
+    };
+    internal static readonly HashSet<string> RedFlares = ["NosQuests_5_Flaer", "lighthouse_flare_house"];
 }

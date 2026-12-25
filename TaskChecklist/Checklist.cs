@@ -114,20 +114,42 @@ internal static class Checklist
         {
             var step = steps[i];
             if (step == null || done.Contains(step.id.ToString())) continue;
+            if (step.TryCast<ConditionCounterCreator>() is { } counter)
+            {
+                AddFlare(counter, template, map, here, unsure);
+                continue;
+            }
             if (step.TryCast<ConditionPlaceBeacon>() == null && step.TryCast<ConditionLeaveItemAtLocation>() == null) continue;
             var items = step.TryCast<ConditionMultipleTargets>()?.target;
             if (items == null || items.Length == 0) continue;
 
             var on = string.IsNullOrEmpty(taskMap) || taskMap == "any" ? ZoneMap(step.TryCast<ConditionZone>()) : Maps.OfId(taskMap);
             if (on != null && on != map) continue;
-            var list = on == null ? unsure : here;
-            var ids = items.ToArray();
-            var found = step.TryCast<ConditionItem>()?.onlyFoundInRaid ?? false;
-            var key = string.Join(",", ids.OrderBy(x => x)) + found;
-            if (!list.TryGetValue(key, out var need)) list[key] = need = new Need { Key = key, Items = ids, FoundInRaid = found, TaskItem = IsTaskItem(ids[0]) };
-            need.Count += Math.Max(1, (int)step.value);
-            var task = Text(template.Id + " name") ?? "Story";
-            if (!need.Tasks.Contains(task)) need.Tasks.Add(task);
+            Add(on == null ? unsure : here, items.ToArray(), step.TryCast<ConditionItem>()?.onlyFoundInRaid ?? false, (int)step.value, template);
+        }
+    }
+
+    private static void Add(Dictionary<string, Need> list, string[] ids, bool found, int count, QuestTemplate template)
+    {
+        var key = string.Join(",", ids.OrderBy(x => x)) + found;
+        if (!list.TryGetValue(key, out var need)) list[key] = need = new Need { Key = key, Items = ids, FoundInRaid = found, TaskItem = IsTaskItem(ids[0]) };
+        need.Count += Math.Max(1, count);
+        var task = Text(template.Id + " name") ?? "Story";
+        if (!need.Tasks.Contains(task)) need.Tasks.Add(task);
+    }
+
+    internal const string YellowFlare = "624c0b3340357b5f566e8766", RedFlare = "62178c4d4ecf221597654e3d";
+
+    /// <summary>A step to launch a signal flare somewhere: one hand flare of the right color for each.</summary>
+    private static void AddFlare(ConditionCounterCreator counter, QuestTemplate template, string map, Dictionary<string, Need> here, Dictionary<string, Need> unsure)
+    {
+        var parts = counter.Conditions?.List;
+        for (var i = 0; parts != null && i < parts.Count; i++)
+        {
+            if (parts[i]?.TryCast<ConditionLaunchFlare>()?.zoneID is not { Length: > 0 } zone) continue;
+            var on = Zones.Flares.TryGetValue(zone, out var known) ? known : Maps.OfZone(zone);
+            if (on != null && on != map) continue;
+            Add(on == null ? unsure : here, [Zones.RedFlares.Contains(zone) ? RedFlare : YellowFlare], false, (int)counter.value, template);
         }
     }
 
@@ -142,23 +164,47 @@ internal static class Checklist
         return null;
     }
 
+    internal static List<Item> Items(Inventory inventory, EPlayerItems where)
+    {
+        var items = new Il2CppSystem.Collections.Generic.List<Item>();
+        inventory.GetPlayerItemsNonAlloc(items, where);
+        return ToList(items);
+    }
+
+    /// <summary>
+    /// What is in one of the two task item tabs: on you, or in the stash. Only what is on you can be placed in a raid.
+    /// The game's own EPlayerItems.QuestItems means both tabs together, so it can't tell them apart.
+    /// </summary>
+    internal static List<Item> TaskItems(Stash tab)
+    {
+        var items = new Il2CppSystem.Collections.Generic.List<Item>();
+        if (tab == null) Plugin.Logger.LogWarning("A task item tab is missing");
+        else ItemExtensions.GetAllItemsFromCollectionNonAlloc(tab, items);
+        return ToList(items).Where(i => i.QuestItem).ToList();
+    }
+
+    private static List<Item> ToList(Il2CppSystem.Collections.Generic.List<Item> items)
+    {
+        var list = new List<Item>();
+        for (var i = 0; i < items.Count; i++)
+            if (items[i] != null) list.Add(items[i]);
+        return list;
+    }
+
     private static Dictionary<string, Owned> Count(Profile profile)
     {
         var owned = new Dictionary<string, Owned>();
-        Add(EPlayerItems.Equipment, false);
-        Add(EPlayerItems.QuestItems, false);
-        Add(EPlayerItems.Stash, true);
+        Add("On you", Items(profile.Inventory, EPlayerItems.Equipment), false);
+        Add("Task items on you", TaskItems(profile.Inventory.QuestRaidItems), false);
+        Add("Stash", Items(profile.Inventory, EPlayerItems.Stash), true);
+        Add("Task items in the stash", TaskItems(profile.Inventory.QuestStashItems), true);
         return owned;
 
-        void Add(EPlayerItems where, bool stash)
+        void Add(string where, List<Item> items, bool stash)
         {
-            var items = new Il2CppSystem.Collections.Generic.List<Item>();
-            profile.Inventory.GetPlayerItemsNonAlloc(items, where);
             Plugin.Logger.LogInfo($"{where}: {items.Count} items");
-            for (var i = 0; i < items.Count; i++)
+            foreach (var item in items)
             {
-                var item = items[i];
-                if (item == null) continue;
                 var id = item.StringTemplateId;
                 if (!owned.TryGetValue(id, out var o)) owned[id] = o = new Owned();
                 int n = item.StackObjectsCount, found = item.SpawnedInSession ? n : 0;
@@ -190,7 +236,7 @@ internal static class Checklist
         foreach (var need in open.Take(left))
         {
             var missing = need.Count - need.OnYou - need.InStash;
-            var (color, state) = missing <= 0 ? (Warn, "in stash")
+            var (color, state) = missing <= 0 ? need.TaskItem ? (Bad, "task item, still in stash") : (Warn, "in stash")
                 : need.Stuck > 0 ? (Warn, "in stash, fitted or locked")
                 : (Bad, (need.InStash > 0 ? $"{need.InStash} in stash, " : "") + Source(need));
             var count = need.Count > 1 ? $" {need.OnYou}/{need.Count}" : "";

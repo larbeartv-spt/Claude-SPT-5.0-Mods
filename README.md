@@ -9,8 +9,8 @@ My mods and ports for **SPT 5.0.0**, all made with Claude, plus a few by others 
 | Mod | What it does | Where it's from | Get it |
 |:---|:---|:---|:---:|
 | **[AI Limiter](AILimiter)** | Puts far away bots to sleep to save FPS | 🤖 Made with Claude | [**Download**](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/AILimiter-1.0.2) |
-| **[Raid HUD](RaidHUD)** 🧪 | Compass with tasks and extracts, health and ammo | 🤖 Made with Claude | [**Download**](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/RaidHUD-1.4.4) |
-| **[Task Checklist](TaskChecklist)** 🧪 | Lists what your tasks need on a map, then packs or buys it | 🤖 Made with Claude | [**Download**](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/TaskChecklist-1.3.3) |
+| **[Raid HUD](RaidHUD)** 🧪 | Compass with tasks and extracts, health and ammo | 🤖 Made with Claude | [**Download**](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/RaidHUD-1.5.0) |
+| **[Task Checklist](TaskChecklist)** 🧪 | Lists what your tasks need on a map, then packs or buys it | 🤖 Made with Claude | [**Download**](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/TaskChecklist-1.4.0) |
 | **[PMC Gear](PmcGear)** | Enemy PMCs carry better guns and ammo | 🤖 Made with Claude | [**Download**](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/PmcGear-1.0.0) |
 | **[SmoothRaid](SmoothRaid)** | Pauses memory cleanup in raids to avoid stutter | 🤖 Made with Claude | [**Download**](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/SmoothRaid-1.0.1) |
 | **[Zone Skip](ZoneSkip)** | Picks PvE for you when the game starts | 🤖 Made with Claude | [**Download**](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/releases/tag/ZoneSkip-1.0.0) |

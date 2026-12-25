@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using EFT;
+using EFT.GameTriggers;
 using EFT.Interactive;
 using EFT.InventoryLogic;
 using EFT.Quests;
@@ -12,12 +13,24 @@ namespace RaidHUD;
 internal class Marker
 {
     internal string Name, Note, Step;
+    internal string Missing;            // what you need there and don't have on you
     internal Icon Icon;
     internal bool Story, Body, OnBody;
     internal Vector3 Position;
+    internal float Below, Above;       // how far the spot reaches down and up from there
     internal ExfiltrationPoint Exit;   // null for a task
     internal float Distance;
 }
+
+/// <summary>Whether a spot is on another floor. Kept free of game code so it can be tested on its own.</summary>
+internal static class Floors
+{
+    /// <summary>1 when the spot is above you, -1 below, 0 on your floor. From the floor you stand on, a high shelf is about 2 m up.</summary>
+    internal static int Compare(float feet, float bottom, float top) => bottom > feet + 2.2f ? 1 : top < feet - 1.5f ? -1 : 0;
+}
+
+/// <summary>One place, and how far it reaches down and up.</summary>
+internal readonly record struct Spot(Vector3 At, float Below = 0, float Above = 0);
 
 /// <summary>Where the tasks and extracts are. Looks through them a few at a time, so it never causes a hitch.</summary>
 internal static class Objectives
@@ -28,7 +41,7 @@ internal static class Objectives
     internal static List<Marker> Tasks = new();
     internal static readonly List<Marker> Exits = new();
 
-    private static readonly Dictionary<string, List<Vector3>> Zones = new();
+    private static readonly Dictionary<string, List<Spot>> Zones = new();
     private static readonly Dictionary<string, string> NameCache = new();
     private static readonly Dictionary<string, List<LootItem>> QuestItems = new();
     private static readonly HashSet<string> LoggedErrors = new(), Skipped = new();
@@ -44,6 +57,9 @@ internal static class Objectives
         _found = new();
         Exits.Clear();
         Zones.Clear();
+        Flares.Clear();
+        Targets.Clear();
+        Switches.Clear();
         QuestItems.Clear();
         Skipped.Clear();
         NameCache.Clear();
@@ -116,17 +132,91 @@ internal static class Objectives
         {
             foreach (var trigger in UnityEngine.Object.FindObjectsByType<TriggerWithId>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                var id = trigger.Id;
-                if (string.IsNullOrEmpty(id)) continue;
-                if (!Zones.TryGetValue(id, out var list)) Zones[id] = list = new();
-                // The area you must stand in can lie metres away from the object that holds it.
-                var box = trigger.GetComponent<BoxCollider>();
-                var at = box == null ? trigger.transform.position : trigger.transform.TransformPoint(box.center);
-                if (!list.Any(p => Math.Abs(p.x - at.x) + Math.Abs(p.z - at.z) < 3)) list.Add(at);
+                if (trigger != null) AddZone(trigger.Id, trigger);
             }
         }
         catch (Exception ex) { LogOnce("finding task zones", ex); }
+        try
+        {
+            // Places to launch a signal flare are a kind of their own.
+            foreach (var flare in UnityEngine.Object.FindObjectsByType<FlareShootDetectorZone>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (flare == null || string.IsNullOrEmpty(flare.zoneID)) continue;
+                AddZone(flare.zoneID, flare);
+                Flares[flare.zoneID] = flare.flareTypeForHandle;
+            }
+            Plugin.Logger.LogInfo($"Flare spots: {(Flares.Count == 0 ? "none" : string.Join(", ", Flares.Select(f => $"{f.Key} ({f.Value})")))}");
+        }
+        catch (Exception ex) { LogOnce("finding flare spots", ex); }
+        try
+        {
+            // Things to shoot, such as cameras.
+            foreach (var target in UnityEngine.Object.FindObjectsByType<ShootableQuestLocationObject>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (target != null && !string.IsNullOrEmpty(target.Id)) Targets[target.Id] = target;
+            Plugin.Logger.LogInfo($"{Targets.Count} things to shoot for tasks");
+        }
+        catch (Exception ex) { LogOnce("finding things to shoot", ex); }
+        try
+        {
+            // Switches, intercoms and the like say themselves which step they complete.
+            foreach (var handler in UnityEngine.Object.FindObjectsByType<HandlerCompleteQuestCondition>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var step = handler == null ? null : handler._conditionId;
+                // On Terminal some of these are kept together, away from the real spot.
+                if (string.IsNullOrEmpty(step) || handler.transform.parent is { } parent && parent.name == "Terminal_quest_zone") continue;
+                if (!Switches.TryGetValue(step, out var list)) Switches[step] = list = new();
+                var at = handler.transform.position;
+                if (!list.Any(p => (p.At - at).sqrMagnitude < 4)) list.Add(new(at));
+            }
+            Plugin.Logger.LogInfo($"{Switches.Count} task steps with a switch or device here");
+        }
+        catch (Exception ex) { LogOnce("finding switches", ex); }
         Plugin.Logger.LogInfo($"{Zones.Count} task zones on this map");
+    }
+
+    private static readonly Dictionary<string, FlareEventType> Flares = new();
+    private static readonly Dictionary<string, ShootableQuestLocationObject> Targets = new();
+    private static readonly Dictionary<string, List<Spot>> Switches = new();  // by the step they complete
+
+    // The hand flares, and the cartridges for the signal pistol.
+    private static readonly string[] Yellow = { "624c0b3340357b5f566e8766", "62389be94d5d474bf712e709" }, Red = { "62178c4d4ecf221597654e3d", "62389ba9a63f32501b1b4451" };
+
+    /// <summary>The flare a step asks for, when you have none on you. The spot is shown all the same.</summary>
+    private static string LacksFlare(Condition condition)
+    {
+        if (!_carryKnown || condition.TryCast<ConditionCounterCreator>()?.Conditions?.List is not { } list) return null;
+        for (var i = 0; i < list.Count; i++)
+        {
+            if (list[i]?.TryCast<ConditionLaunchFlare>()?.zoneID is not { } zone || !Flares.TryGetValue(zone, out var kind)) continue;
+            var (any, color) = kind switch { FlareEventType.Quest => (Yellow, "yellow"), FlareEventType.Airdrop => (Red, "red"), _ => (null, null) };
+            if (any != null && !any.Any(Carried.ContainsKey)) return $"no {color} flare on you";
+        }
+        return null;
+    }
+
+    private static void AddZone(string id, Component holder)
+    {
+        if (string.IsNullOrEmpty(id)) return;
+        if (!Zones.TryGetValue(id, out var list)) Zones[id] = list = new();
+        var spot = Measure(holder);
+        if (!list.Any(p => Math.Abs(p.At.x - spot.At.x) + Math.Abs(p.At.z - spot.At.z) < 3 && Math.Abs(p.At.y - spot.At.y) < 2)) list.Add(spot);
+    }
+
+    /// <summary>The area you must stand in can lie metres away from the object that holds it.</summary>
+    private static Spot Measure(Component holder)
+    {
+        var box = holder.GetComponent<BoxCollider>();
+        if (box == null && holder is FlareShootDetectorZone) box = holder.GetComponentInChildren<BoxCollider>(true);
+        if (box == null) return new(holder.transform.position);
+        var (place, c, s) = (box.transform, box.center, box.size);
+        var at = place.TransformPoint(c);
+        var reach = 0f;  // half its height, also when it is tilted
+        for (var i = 0; i < 4; i++)
+        {
+            var corner = place.TransformPoint(new Vector3 { x = c.x + s.x / 2 * (i < 2 ? 1 : -1), y = c.y + s.y / 2, z = c.z + s.z / 2 * (i % 2 == 0 ? 1 : -1) });
+            reach = Math.Max(reach, Math.Abs(corner.y - at.y));
+        }
+        return new(at, -reach, reach);
     }
 
     private static void FindExits(GameWorld world, Player me)
@@ -154,14 +244,24 @@ internal static class Objectives
         Plugin.Logger.LogInfo($"{Exits.Count} extracts: {string.Join(", ", Exits.Select(e => $"{e.Name} [{e.Exit.Status}]"))}");
     }
 
-    private static void AddExit(ExfiltrationPoint point) =>
-        Exits.Add(new Marker { Name = Text(point.Settings?.Name) ?? "Extract", Position = point.transform.position, Icon = Icon.Exit, Exit = point });
+    private static void AddExit(ExfiltrationPoint point)
+    {
+        var (at, spot) = (point.transform.position, Measure(point));
+        Exits.Add(new Marker { Name = Text(point.Settings?.Name) ?? "Extract", Position = at, Below = spot.At.y + spot.Below - at.y, Above = spot.At.y + spot.Above - at.y, Icon = Icon.Exit, Exit = point });
+    }
+
+    /// <summary>
+    /// Things a story step asks for that the game doesn't count as task items: documents and tapes (added as the steps are read),
+    /// and the two keycards that only lie on the icebreaker. Ordinary loot is left out on purpose, or this would be a loot radar.
+    /// </summary>
+    private static readonly HashSet<string> StoryItems = new() { "69bb3e54d6c67f6265004ab9", "69bb3f278af9f360ee010a7a" };
 
     private static void AddQuestItem(LootItem loot)
     {
         var item = loot == null ? null : loot.Item;
-        if (item == null || !item.QuestItem) return;
+        if (item == null) return;
         var id = item.StringTemplateId;
+        if (!item.QuestItem && !StoryItems.Contains(id)) return;
         if (!QuestItems.TryGetValue(id, out var list)) QuestItems[id] = list = new();
         list.Add(loot);
     }
@@ -224,7 +324,9 @@ internal static class Objectives
         foreach (var where in new[] { EPlayerItems.Equipment, EPlayerItems.QuestItems })
         {
             items.Clear();
-            me.Profile.Inventory.GetPlayerItemsNonAlloc(items, where);
+            // The game's QuestItems means both task item tabs, also the one in the stash. Only what is on you can be placed.
+            if (where == EPlayerItems.QuestItems && me.Profile.Inventory.QuestRaidItems is { } onYou) ItemExtensions.GetAllItemsFromCollectionNonAlloc(onYou, items);
+            else me.Profile.Inventory.GetPlayerItemsNonAlloc(items, where);
             for (var i = 0; i < items.Count; i++)
             {
                 var item = items[i];
@@ -250,6 +352,10 @@ internal static class Objectives
             if (id != null && Carried.TryGetValue(id, out var n)) have += found ? n.FoundInRaid : n.All;
         return have < Math.Max(1, (int)condition.value);
     }
+
+    /// <summary>True for a step with a document or tape you have on you already. It counts once you have opened it.</summary>
+    private static bool ToRead(Condition condition) =>
+        _carryKnown && condition.TryCast<ConditionCompletableItem>() is { target: not null } read && Carried.ContainsKey(read.target);
 
     private static void AddQuest(Quest quest, Player me)
     {
@@ -278,18 +384,19 @@ internal static class Objectives
             var places = Places(condition, me, out var icon);
             if (places.Count == 0 || quest.IsConditionDone(condition)) continue;
             var step = condition.id.ToString();
-            var why = secret ? "secret" : moot.Contains(step) ? "no longer needed" : !quest.CheckVisibilityStatus(condition) ? "needs an earlier step" : LacksItem(condition) ? "item not on you" : HasItem(condition) ? "you already have it" : null;
+            var why = secret ? "secret" : moot.Contains(step) ? "no longer needed" : !quest.CheckVisibilityStatus(condition) ? "needs an earlier step" : LacksItem(condition) ? "item not on you" : ToRead(condition) ? "on you, open it to read it" : HasItem(condition) ? "you already have it" : null;
             if (why != null)
             {
                 Skipped.Add($"{template.Id}/{step} ({why})");
                 continue;
             }
             var name = QuestName(quest, template, condition);
+            var missing = LacksFlare(condition);
             foreach (var place in places)
             {
                 // One spot often has several steps, such as finding a thing and then marking it. Two things to place are two spots.
-                if (_found.Any(m => m.Name == name && Near(m.Position, place) && !(icon == Icon.Place && m.Icon == Icon.Place && m.Step != step))) continue;
-                _found.Add(new Marker { Name = name, Position = place, Icon = icon, Story = template.IsMainQuest, Note = $"{template.Id}/{step}", Step = step });
+                if (_found.Any(m => m.Name == name && Near(m.Position, place.At) && !(icon == Icon.Place && m.Icon == Icon.Place && m.Step != step))) continue;
+                _found.Add(new Marker { Name = name, Position = place.At, Below = place.Below, Above = place.Above, Icon = icon, Story = template.IsMainQuest, Note = $"{template.Id}/{step}{(missing == null ? "" : ", " + missing)}", Step = step, Missing = missing });
             }
         }
     }
@@ -300,10 +407,10 @@ internal static class Objectives
         return x * x + z * z < 15 * 15 && Math.Abs(y) < 5;
     }
 
-    private static List<Vector3> Places(Condition condition, Player me, out Icon icon)
+    private static List<Spot> Places(Condition condition, Player me, out Icon icon)
     {
         icon = Icon.Pin;
-        var found = new List<Vector3>();
+        var found = new List<Spot>();
         if (condition.TryCast<ConditionFindItem>() is { } find)
         {
             icon = Icon.Item;
@@ -311,8 +418,18 @@ internal static class Objectives
             foreach (var id in find.target)
                 if (id != null && QuestItems.TryGetValue(id, out var items))
                     foreach (var item in items)
-                        if (item != null && item.IsValidForProfile(me.ProfileId)) found.Add(item.transform.position);
+                        if (item != null && (!item.Item.QuestItem || item.IsValidForProfile(me.ProfileId))) found.Add(new(item.transform.position));
         }
+        else if (condition.TryCast<ConditionCompletableItem>() is { target: not null } read)
+        {
+            icon = Icon.Item;
+            StoryItems.Add(read.target);  // looked for from the next round on
+            if (QuestItems.TryGetValue(read.target, out var items))
+                foreach (var item in items)
+                    if (item != null && (!item.Item.QuestItem || item.IsValidForProfile(me.ProfileId))) found.Add(new(item.transform.position));
+        }
+        else if (condition.TryCast<ConditionVisitPlace>() is { } go) Add(found, go.target);
+        else if (condition.TryCast<ConditionLocationTrigger>() is { target.Length: > 3 } use) Add(found, use.target);  // one is only called "1", and so are other zones
         else if (condition.TryCast<ConditionZone>() is { } zone)
         {
             icon = Icon.Place;
@@ -335,16 +452,23 @@ internal static class Objectives
                 else if (part.TryCast<ConditionLaunchFlare>() is { } flare) Add(found, flare.zoneID);
             }
         }
+        else if (condition.TryCast<ConditionSearchAndDestroy>() is { target: not null } shoot)
+        {
+            icon = Icon.Kill;
+            foreach (var id in shoot.target)
+                if (id != null && Targets.TryGetValue(id, out var target) && target != null && !target._isBroken) found.Add(new(target.transform.position));
+        }
+        if (found.Count == 0 && Switches.TryGetValue(condition.id.ToString(), out var devices)) found.AddRange(devices);
         return found;
     }
 
-    private static void AddAll(List<Vector3> found, IEnumerable<string> ids)
+    private static void AddAll(List<Spot> found, IEnumerable<string> ids)
     {
         if (ids == null) return;
         foreach (var id in ids) Add(found, id);
     }
 
-    private static void Add(List<Vector3> found, string id)
+    private static void Add(List<Spot> found, string id)
     {
         if (!string.IsNullOrEmpty(id) && Zones.TryGetValue(id, out var places)) found.AddRange(places);
     }

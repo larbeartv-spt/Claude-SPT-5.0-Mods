@@ -28,7 +28,7 @@ internal static class Bodies
     internal static readonly List<Marker> Shown = new();
 
     private static readonly List<Body> All = new();
-    private static readonly HashSet<IntPtr> Watched = new();
+    private static readonly Dictionary<IntPtr, Player> Watched = new();  // keeps hold of them, or a new bot could get the address of one that is gone
     private static readonly List<Delegate> Keep = new();  // so the game's side of an event always has something to call
     private static string _myId;
     private static float _nextWatch, _nextUpdate, _lastUpdate;
@@ -81,7 +81,7 @@ internal static class Bodies
         for (var i = 0; i < players.Count; i++)
         {
             var player = players[i];
-            if (player == null || player.Pointer == me.Pointer || !Watched.Add(player.Pointer)) continue;
+            if (player == null || player.Pointer == me.Pointer || !Watched.TryAdd(player.Pointer, player)) continue;
             Action<Player, IPlayer, DamageInfo, EBodyPart> died = (victim, killer, _, _) => OnDied(victim, killer);
             Keep.Add(died);
             player.OnPlayerDead += died;
@@ -204,6 +204,7 @@ internal static partial class Hud
         {
             At = at, Icon = Shape(at, Icon.Skull, Bone, 0, 0, side ? 26 : 30, 0.5f, 0.5f), Shape = Icon.Skull, Color = Bone,
             Distance = side ? Beside(at, Bone) : Make(at, 0, -30, 90, 22, 19, Bone, TextAlignmentOptions.Center, true),
+            Arrow = side ? MakeArrow(at) : null,
         };
         slot.Show(false);
         return slot;

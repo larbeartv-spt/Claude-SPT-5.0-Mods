@@ -168,7 +168,7 @@ internal static class Errands
         while (ToPack.Count > 0)
         {
             var (need, count) = ToPack.Dequeue();
-            var item = Items(controller, EPlayerItems.Stash).FirstOrDefault(i => need.Takes(i) && Checklist.IsLoose(i));
+            var item = (need.TaskItem ? Checklist.TaskItems(controller.Inventory.QuestStashItems) : Items(controller, EPlayerItems.Stash)).FirstOrDefault(i => need.Takes(i) && Checklist.IsLoose(i));
             if (item == null) continue;
             int had = item.StackObjectsCount;
             var move = Place(item, controller);
@@ -228,15 +228,7 @@ internal static class Errands
         return controller?.Inventory?.Stash == null || controller.Inventory.Equipment == null ? null : controller;
     }
 
-    private static List<Item> Items(InventoryController controller, EPlayerItems where)
-    {
-        var items = new Il2CppSystem.Collections.Generic.List<Item>();
-        controller.Inventory.GetPlayerItemsNonAlloc(items, where);
-        var list = new List<Item>();
-        for (var i = 0; i < items.Count; i++)
-            if (items[i] != null) list.Add(items[i]);
-        return list;
-    }
+    private static List<Item> Items(InventoryController controller, EPlayerItems where) => Checklist.Items(controller.Inventory, where);
 
     /// <summary>Compares what you have now with what you had before the last purchase. If more than the price is gone, buying is switched off for good.</summary>
     private static bool PaidTooMuch()
@@ -277,6 +269,11 @@ internal static class Errands
     /// <summary>Starts the move to the first free place on you: special slots, then an empty weapon slot, then the bags. Null if there is none.</summary>
     private static Il2CppSystem.Threading.Tasks.Task<IResult> Place(Item item, InventoryController controller)
     {
+        if (item.QuestItem)  // these only fit in the task item tab on you
+        {
+            var tab = controller.Inventory.QuestRaidItems?.Grid;
+            return tab?.FindLocationForItem(item) is { } free ? Move(item, free, controller) : null;
+        }
         var worn = controller.Inventory.Equipment;
         var pockets = worn.GetSlot(EquipmentSlot.Pockets)?.ContainedItem?.TryCast<CompoundItem>();
         var slots = new List<Slot>();
@@ -286,7 +283,11 @@ internal static class Errands
         foreach (var slot in slots)
             if (slot != null && slot.ContainedItem == null && !slot.Locked && slot.CheckCompatibility(item) && Move(item, slot.CreateItemAddress(), controller) is { } step) return step;
 
-        foreach (var name in new[] { EquipmentSlot.Backpack, EquipmentSlot.TacticalVest, EquipmentSlot.Pockets, EquipmentSlot.SecuredContainer })
+        // A flare can't be used from the backpack.
+        EquipmentSlot[] bags = item.StringTemplateId is Checklist.YellowFlare or Checklist.RedFlare
+            ? [EquipmentSlot.Pockets, EquipmentSlot.TacticalVest]
+            : [EquipmentSlot.Backpack, EquipmentSlot.TacticalVest, EquipmentSlot.Pockets, EquipmentSlot.SecuredContainer];
+        foreach (var name in bags)
         {
             var bag = worn.GetSlot(name)?.ContainedItem?.TryCast<CompoundItem>();
             if (bag?.Grids == null) continue;

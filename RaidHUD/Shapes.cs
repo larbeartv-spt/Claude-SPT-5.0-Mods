@@ -2,7 +2,7 @@ using System;
 
 namespace RaidHUD;
 
-internal enum Icon { Pin, Item, Place, Kill, Exit, Heart, Bolt, Drop, Caret, Skull }
+internal enum Icon { Pin, Item, Place, Kill, Exit, Heart, Bolt, Drop, Caret, Skull, Up, Down }
 
 /// <summary>The HUD's icons as plain geometry, so they need no picture files. Space is -1 to 1, up is positive.</summary>
 internal static class Shapes
@@ -33,6 +33,8 @@ internal static class Shapes
         Icon.Drop => Math.Min(Circle(x, y, 0, -0.3f, 0.56f), Poly(x, y, -0.52f, -0.08f, 0, 0.92f, 0.52f, -0.08f)),
         Icon.Skull => Cut(Cut(Cut(Math.Min(Circle(x, y, 0, 0.22f, 0.7f), Box(x, y, 0, -0.55f, 0.4f, 0.35f)), Circle(Math.Abs(x), y, 0.29f, 0.12f, 0.2f)),
             Poly(x, y, -0.12f, -0.3f, 0.12f, -0.3f, 0, -0.06f)), Box(Math.Abs(x), y, 0.14f, -0.75f, 0.045f, 0.18f)),
+        Icon.Up => Math.Min(Poly(x, y, -0.85f, 0.05f, 0, 0.95f, 0.85f, 0.05f), Box(x, y, 0, -0.4f, 0.3f, 0.5f)),
+        Icon.Down => Math.Min(Poly(x, y, -0.85f, -0.05f, 0, -0.95f, 0.85f, -0.05f), Box(x, y, 0, 0.4f, 0.3f, 0.5f)),
         _ => Poly(x, y, -0.8f, 0.6f, 0.8f, 0.6f, 0, -0.6f),
     };
 
