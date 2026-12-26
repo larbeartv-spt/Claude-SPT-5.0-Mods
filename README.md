@@ -24,7 +24,7 @@ My mods and ports for **SPT 5.0.0**, all made with Claude, plus a few by others 
 | **[Automatic Weaponsmith](https://github.com/larbeartv-spt/AutomaticWeaponsmith)** | Finds the best parts for a weapon build, with sights and a budget you choose | 🍴 Fork of [Dizzy's mod](https://github.com/Karma97/AutomaticWeaponsmith) | [**Download**](https://github.com/larbeartv-spt/AutomaticWeaponsmith/releases/tag/1.0.2-spt5.1) |
 | **BigBrain** | Needed by SAIN | 🔗 Updated by its author, DrakiaXYZ | [Their page](https://sp-mod.com/mod/902/bigbrain) |
 | **Brighter Interiors** | Less dark building interiors | 🔗 Updated by its author, 7Bpencil | [Their page](https://github.com/7Bpencil/SPT.BrighterInteriors/releases/tag/1.1.2) |
-| **Use Items Anywhere** | Use items without moving them to your rig or pockets | 🔗 Updated by its author, CJ-SPT | [Their page](https://github.com/CJ-SPT/UseItemsAnywhere/releases/tag/V3.0.0) |
+| **Use Items Anywhere** | Use items without moving them to your rig or pockets | 🔗 Updated by its author, CJ-SPT | [Their page](https://github.com/CJ-SPT/UseItemsAnywhere/releases/tag/V3.0.1) |
 | **Amands Sense** | Highlights loot near you | 🔗 [Amands2Mello's mod](https://github.com/Amands2Mello/AmandsSense), ported by Hazeofdream | [Code only](https://github.com/Hazeofdream/SPT-AmandsSense) |
 | **GamePanelHUD** | Combat and raid info on screen | 🔗 [kmyuhkyuk's mod](https://github.com/kmyuhkyuk/GamePanelHUD), ported by Hazeofdream | [Their page](https://github.com/Hazeofdream/GamePanelHUD/releases/tag/5.0.0) |
 | **MoreCheckmarks** | Marks items you need for tasks and your hideout | 🔗 Ported by Avehulian | [Their page](https://github.com/Avehulian/MoreCheckmarks/releases/tag/v4.0.0) |
@@ -32,11 +32,11 @@ My mods and ports for **SPT 5.0.0**, all made with Claude, plus a few by others 
 | **SAIN** | Smarter bots | 🔗 Solarint's mod, ported by NeoMindStd | [Code only](https://github.com/NeoMindStd/SAIN/tree/port/spt5-48982) |
 | **Waypoints** | Better bot paths, needed by SAIN | 🔗 DrakiaXYZ's mod, ported by NeoMindStd | [Code only](https://github.com/NeoMindStd/SPT-Waypoints/tree/port/spt5-48982) |
 | **Hidden Caches** | Smoke, light and sound on buried stashes | ⏳ [RaiRaiTheRaichu's mod](https://github.com/RaiRaiTheRaichu/HiddenCaches) | Not on 5.0 yet |
-| **Server Value Modifier** | Change the server's settings | ⏳ [GhostFenixx's mod](https://github.com/GhostFenixx/svm-csharp) | GhostFenixx is working on it |
+| **Server Value Modifier** | Change the server's settings | 🔗 Updated by its author, GhostFenixx | [Their page](https://github.com/GhostFenixx/svm-csharp/releases/tag/2.3.0) |
 
-🤖 Made with Claude · 🍴 Forked, then ported to 5.0 with Claude · 🔗 By others, so get help on their page · ⏳ No confirmed 5.0 version as of 24 December 2026
+🤖 Made with Claude · 🍴 Forked, then ported to 5.0 with Claude · 🔗 By others, so get help on their page · ⏳ No confirmed 5.0 version as of 26 December 2026
 
-I have not tried Amands Sense, GamePanelHUD, MoreCheckmarks or Dynamic Maps myself. "Code only" means you have to build it yourself. The SAIN port was made alongside NeoMindStd's [own BigBrain port](https://github.com/NeoMindStd/SPT-BigBrain/tree/port/spt5-48982), and I have not tried it with the official BigBrain.
+I have not tried this version of Server Value Modifier, Amands Sense, GamePanelHUD, MoreCheckmarks or Dynamic Maps myself. "Code only" means you have to build it yourself. The SAIN port was made alongside NeoMindStd's [own BigBrain port](https://github.com/NeoMindStd/SPT-BigBrain/tree/port/spt5-48982), and I have not tried it with the official BigBrain.
 
 Know of a 5.0 version that's missing? [Open an issue](https://github.com/larbeartv-spt/Claude-SPT-5.0-Mods/issues) and I'll add it.
 
